@@ -87,8 +87,8 @@ h2.sec{margin:34px var(--g) 14px;font-size:32px}
 .lk-C .bgp::after{background:linear-gradient(transparent 48%,#0a0807f5 84%)}
 .gc{position:relative;display:block;width:calc(100% - 40px);margin:0 var(--g) 16px;height:236px;border-radius:20px;overflow:hidden;transition:transform .14s;contain:paint}
 .gc .bgp img{width:104%;right:-20%;top:0;-webkit-mask:linear-gradient(90deg,transparent 2%,#000 34%);mask:linear-gradient(90deg,transparent 2%,#000 34%)}.gc .x{position:absolute;left:20px;bottom:18px;right:20px;display:flex;justify-content:space-between;align-items:flex-end}
-.gc .L{position:absolute;left:14px;top:14px;font-size:128px;line-height:.74}.lk-B.gc .L{color:#170800}.gc .n{font-size:40px}
-.gc .td{position:absolute;right:20px;top:18px;font-size:18px;padding:6px 12px}.lk-B .td::before{background:#170800}.lk-B .td{color:var(--o2)}
+.gc .L{position:absolute;left:14px;top:14px;font-size:128px;line-height:.74}.gc .n{font-size:40px}
+.gc .td{position:absolute;right:20px;top:18px;font-size:18px;padding:6px 12px}
 .row{display:flex;align-items:center;gap:14px;width:100%;padding:13px 0;border-top:1px solid var(--line);text-align:left;transition:transform .12s}
 .row>span:not(.h):not(.o):not(.sw){flex:1}.row b{font-size:19px;display:block;line-height:1.2}
 .sw{width:62px;height:34px;border-radius:9px;background:#322c27;transform:skewX(-10deg);position:relative;flex:none;transition:background .2s}.sw::after{content:"";position:absolute;left:4px;top:4px;width:26px;height:26px;border-radius:6px;background:var(--ink);transition:transform .25s var(--spring)}
@@ -237,3 +237,9 @@ label.f textarea{display:block;width:100%;margin-top:5px;border:0;border-radius:
 .pip.may{box-shadow:none;opacity:.6}.pip.may.cur{opacity:1}.pick{text-align:center;font-weight:650;margin:0 0 8px;font-size:15px}.go.two2{gap:14px}.go.two2 .btn{font-size:27px}.go.two2 .btn.sec{flex:1}
 #app{overflow:clip}
 @media(max-height:700px){.fgt{width:92px;padding:4px 4px 5px}.fgt .fgw{display:none}}
+/* Neue Bilder: volle Schärfe, ohne Farbfilter */
+.dc.ph .bgp::after{background:linear-gradient(#060504b8,#06050430 34%,transparent 44%,#060504d0 72%,#060504 96%)}
+.gc.lk-A,.gc.lk-B,.gc.lk-C{background:#0b0806}.gc .bgp,.gc.lk-B .bgp,.gc.lk-C .bgp{background:none}
+.gc[class*=lk-] .bgp img{width:100%;height:100%;top:0;right:0;opacity:1;object-fit:cover;object-position:50% 42%;filter:none;mix-blend-mode:normal;-webkit-mask:none;mask:none}
+.gc[class*=lk-] .bgp::after{background:linear-gradient(#06050430,transparent 30%,#060504e0)}.gc.lk-B .d,.gc.lk-B .t{color:var(--ink)!important}.gc.lk-B .t .o{color:var(--o2)}.gc.lk-B .L{color:var(--ink)!important}
+.cov,.dvh>img{object-position:50% 42%}
