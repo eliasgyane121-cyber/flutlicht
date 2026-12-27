@@ -227,3 +227,13 @@ label.f textarea{display:block;width:100%;margin-top:5px;border:0;border-radius:
 /* Stundenplan */
 .les{display:grid;grid-template-columns:66px 1fr auto;gap:14px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}.les time{font-size:25px}.les b{display:block;font-size:18px;line-height:1.2}.les.gap{opacity:.6}.les.now{opacity:1}.les.now time,.les.now b{color:var(--o)}.les .slab{font-size:17px;padding:6px 12px;margin-right:4px}
 .qs{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--line)}.qs>span{flex:1;font-weight:650}.qs .seg{width:150px;margin:0}
+/* Bewegte Übungen */
+.fg{position:relative}.fg svg{display:block;width:100%;height:auto;overflow:visible}.fgw{font:italic 900 24px/1 Halle,sans-serif;text-transform:uppercase;color:var(--ink)}
+.fg.big{position:absolute;left:0;right:0;top:calc(66px + var(--top));bottom:8px;display:flex;flex-direction:column;align-items:center}.fg.big svg{flex:1;min-height:0;width:100%}.fg.big .fgw{position:absolute;left:var(--g);top:12px;font-size:20px;color:var(--o)}
+.fgt{position:absolute;z-index:2;right:var(--g);top:calc(84px + var(--top));width:118px;border-radius:14px;background:#0b0908d9;padding:8px 6px 9px;text-align:center}.fgt .fgw{display:block;font-size:14px;margin-top:4px;min-height:14px}
+.fgs{display:block;width:100%;text-align:center;border-radius:18px;background:radial-gradient(70% 60% at 50% 55%,#3a1a05,#0d0b0a);padding:14px 10px 12px;margin:4px 0 20px}.fgs .fgw{display:block;margin:10px 0 6px;font-size:28px;color:var(--o)}
+.fg.big{z-index:1}.fgt{overflow:hidden}.fgt svg{width:140%;margin-left:-20%}
+/* 2 bis 3 Sätze: selbst aussuchen */
+.pip.may{box-shadow:none;opacity:.6}.pip.may.cur{opacity:1}.pick{text-align:center;font-weight:650;margin:0 0 8px;font-size:15px}.go.two2{gap:14px}.go.two2 .btn{font-size:27px}.go.two2 .btn.sec{flex:1}
+#app{overflow:clip}
+@media(max-height:700px){.fgt{width:92px;padding:4px 4px 5px}.fgt .fgw{display:none}}

@@ -67,6 +67,7 @@
       if (G[kind].look === 'A' && id !== 'box' && date <= '2027-01-10') sets = Math.min(sets, 2);
       if (o.light) sets = Math.min(sets, 2);
       if (o.tired) sets = Math.max(1, sets - 1);
+      if (!G[kind].soft && !o.light && !o.tired) return { id, sets: 2, max: 3, lo, hi: hi || lo }; // 2 bis 3 Sätze, entschieden wird im Training
       return { id, sets, lo, hi: hi || lo };
     });
   }
@@ -199,7 +200,7 @@
   /* ---------- Stundenplan ---------- */
   // Woche Q1 oder Q2: einmal gewählt, danach abwechselnd
   function qOf(date, s) {
-    const m = monday(date), Q = (s || {}).q || {}, K = Object.keys(Q).filter(k => Q[k]).sort(); if (!K.length) return 0;
+    const m = monday(date), Q = { ...C.q, ...(s || {}).q }, K = Object.keys(Q).filter(k => Q[k]).sort(); if (!K.length) return 0;
     const k = K.filter(x => x <= m).pop() || K[0]; return Math.abs(Math.round(diff(k, m) / 7)) % 2 ? 3 - Q[k] : Q[k];
   }
   function lessons(d, store) { // Stunden eines Tages, mit Lücken
