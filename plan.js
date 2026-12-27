@@ -201,13 +201,13 @@
   function sleep(date, store) {
     const s = store.settings || {}, c = sleepCfg(s), next = add(date, 1), d = day(date, store), n = day(next, store), o = (s.day || {})[date] || {}, on = (s.day || {})[next] || {}, why = [];
     let wake = mins(n.school ? c['w' + dow(next)] || c.school : c.free);
-    if (!n.school) { const f = [n.match && mins(n.match.time) - 210, n.gym && mins(n.gym.time) - 90, n.ball && mins(n.ball[0]) - 120].filter(x => x !== null && x !== undefined && x !== false); if (f.length && Math.min(...f) < wake) { wake = Math.max(300, Math.min(...f)); why.push(n.match ? 'Morgen ist Match, steh rechtzeitig auf.' : 'Morgen startest du früh.'); } }
+    if (!n.school) { const f = [n.match && Math.min(mins(n.match.time) - 210, mins(matchday(n.match, s)[0].t) - 45), n.gym && mins(n.gym.time) - 90, n.ball && mins(n.ball[0]) - 120].filter(x => x !== null && x !== undefined && x !== false); if (f.length && Math.min(...f) < wake) { wake = Math.max(300, Math.min(...f)); why.push(n.match ? 'Morgen ist Match, steh rechtzeitig auf.' : 'Morgen startest du früh.'); } }
     if (on.wake) wake = mins(on.wake);
     const want = wake + 1440 - c.goal * 60; let early = 0, cause = '';
     const late = (m, t) => { if (m > early) { early = m; cause = t; } };
     if (d.gym) late(mins(d.gym.time) + d.gym.min + 75, 'Gym bis ' + clock(mins(d.gym.time) + d.gym.min) + ', danach essen und runterkommen.');
     if (d.ball) late(ballEnd(d.ball) + 75, 'Basketball bis ' + clock(ballEnd(d.ball)) + ', danach essen und runterkommen.');
-    if (d.match) late(mins(d.match.time) + 210, 'Nach dem Match brauchst du Zeit zum Runterkommen.');
+    if (d.match) late(mins(d.match.time) + (isHome(d.match) ? 210 : 270), 'Nach dem Match brauchst du Zeit zum Runterkommen.');
     if (d.study) late((mins(d.study) < 300 ? 1440 : 0) + mins(d.study) + 30, 'Lernen bis ' + d.study + ', danach 30 Min. abschalten.');
     let bed = Math.max(want, early); if (early > want) why.unshift(cause);
     if (o.bed) { bed = mins(o.bed); if (bed < 900) bed += 1440; }
@@ -239,9 +239,10 @@
   }
 
   // Matchday: alles rückwärts vom Anpfiff gerechnet
-  function matchday(m, travel = 30) {
-    const s = mins(m.time), go = s - 75 - travel, pack = go - 20, eat = Math.min(s - 180, pack - 30);
-    return [[eat, eat < 630 ? 'Gut frühstücken' : 'Essen', 'Nudeln, Reis oder Brot, dazu viel trinken'], [pack, 'Tasche packen', 'Schuhe, Trikot, Socken, Flasche, Handtuch'], [go, 'Losfahren', travel + ' Min. Weg, dann umziehen'], [s - 60, 'Aufwärmen', 'Mit dem Team, 1 Stunde vor Anpfiff'], [s, 'Anpfiff', 'Gegen ' + m.opp], [s + 105, 'Runterkommen', 'Trinken, essen, locker dehnen']].map(([t, b, x]) => ({ t: clock(t), b, s: x }));
+  const isHome = m => /heim|home/i.test(m.loc || 'heim');
+  function matchday(m, s = {}) {
+    const t0 = mins(m.time), home = isHome(m), tr = s.travel ?? 30, own = (s.meet || {})[m.id], go = home ? t0 - 60 - tr : own ? mins(own) : t0 - 120;
+    return [[go - 60, go < 690 ? 'Gut frühstücken' : 'Essen', 'Nudeln, Reis oder Brot, dazu viel trinken'], [go - 20, 'Tasche packen', 'Schuhe, Trikot, Socken, Flasche, Handtuch'], home ? [go, 'Losfahren', tr + ' Min. Weg'] : [go, 'Treffpunkt', own ? 'Gemeinsam mit dem Team hinfahren' : 'Geschätzt, stell die Zeit unten ein'], [t0 - 60, 'In der Halle sein', 'Umziehen und mit dem Team aufwärmen'], [t0, 'Anpfiff', 'Gegen ' + m.opp], [t0 + 105, 'Runterkommen', 'Trinken, essen, locker dehnen']].map(([t, b, x]) => ({ t: clock(t), b, s: x }));
   }
   // Beste Lerntage vor einer Prüfung: lieber ohne Match und Basketball
   function learnDays(date, store, today) {
@@ -288,5 +289,5 @@
     return null;
   }
 
-  root.Plan = { EX, G, load, tripWeek, get trip() { return C.trip; }, START, END5, LAST, add, dow, monday, diff, matches, items, week, day, canExtra, targets, move, warnings, advise, parseText, sleep, sleepCfg, patchDay, bare, slot, mins, clock, ballEnd, matchday, learnDays, matchText, get cfg() { return C; } };
+  root.Plan = { EX, G, load, tripWeek, get trip() { return C.trip; }, START, END5, LAST, add, dow, monday, diff, matches, items, week, day, canExtra, targets, move, warnings, advise, parseText, sleep, sleepCfg, patchDay, bare, slot, mins, clock, ballEnd, matchday, isHome, learnDays, matchText, get cfg() { return C; } };
 })(typeof window === 'undefined' ? module.exports : window);
