@@ -45,6 +45,7 @@ function derive() {
   for (const [k, v] of Object.entries(docs)) { if (k.startsWith('match_')) store.matches[k] = v; if (k.startsWith('log_') && !v.del) store.logs[k] = v; }
 }
 function save(id, o) { docs[id] = { ...o, u: Date.now() }; dirty.add(id); derive(); keep(); flushSoon(); }
+const night = () => new Date().getHours() < 5 ? P.add(today(), -1) : today(); // bis 5 Uhr zählt noch die laufende Nacht
 const setS = (key, k, v) => { const s = { ...(docs.settings || {}) }; if (k === null) s[key] = v; else s[key] = { ...s[key], [k]: v }; save('settings', s); };
 let ft, flushing = false;
 const flushSoon = (ms = 500) => { clearTimeout(ft); ft = setTimeout(flush, ms); };
@@ -276,7 +277,7 @@ const V = {
       ${d.act === 'recovery' ? `<h2 class="h sec">Dein Recovery-Tag</h2><div class="pad">${REC.map((x, i) => `<button class="row" data-a="rec" data-i="${i}"><span class="box ${((store.settings.day || {})[t].rec || [])[i] ? 'on' : ''}">${ic('check')}</span><span><b>${x}</b></span></button>`).join('')}</div>` : ''}
       ${d.match ? `<h2 class="h sec">Matchday-Ablauf</h2><div class="pad">${mdRows(d.match)}</div>` : ''}
       ${events(show).length ? `<h2 class="h sec">${pre ? 'Dein erster Tag' : 'Dein Tag'}</h2><ul class="tl">${timeline(show, !pre)}</ul><div class="pad"><button class="mini" data-a="open" data-date="${show.date}">Ganzen Tag ansehen</button></div>` : ''}
-      ${sleepRow(pre ? P.START : t)}
+      ${sleepRow(night())}
       ${nx && !pre ? `<h2 class="h sec">Als Nächstes</h2><ul class="tl"><li class="in"><time class="h">${DS[nx.i]}</time><div><b>${longName(nx.gym.kind)}</b><span class="mut sm">${D[nx.i]}, ${dm(nx.date)} um ${nx.gym.time}</span></div></li></ul>` : ''}
       <h2 class="h sec">Planänderung?</h2><div class="quick">${Q.map(([a, n, i, on], k) => `<button class="q in ${on ? 'on' : ''}" style="--i:${k + 4}" data-a="${a}">${ic(i)}<span class="h">${n}</span></button>`).join('')}</div>
       ${m ? `<button class="next in" data-a="match" style="--i:6"><span class="h big" data-n="${P.diff(t, m.date)}">${P.diff(t, m.date)}</span><span><span class="mut">${P.diff(t, m.date) === 1 ? 'Tag' : 'Tage'} bis zum Match</span><b class="h" style="display:block;font-size:34px;margin:4px 0">${esc(m.opp)}</b><span class="mut">${DS[P.dow(m.date)]} ${dm(m.date)}, ${m.time}, ${esc(m.loc)}</span></span></button>` : ''}
@@ -318,9 +319,9 @@ const V = {
   },
 };
 V.schlaf = () => {
-  const t = today() < P.START ? P.START : today(), z = P.sleep(t, store), c = P.sleepCfg(store.settings), o = store.settings.sleepLog || {}, ln = o[t], nights = Array.from({ length: 7 }, (_, i) => P.sleep(P.add(t, i), store));
+  const t = night(), z = P.sleep(t, store), c = P.sleepCfg(store.settings), o = store.settings.sleepLog || {}, ln = o[today()], nights = Array.from({ length: 7 }, (_, i) => P.sleep(P.add(t, i), store));
   const X = m => Math.max(0, Math.min(100, (m - 1200) / 9.6)); // 20:00 bis 12:00
-  return `<div class="hero slp"><img class="cov" src="img/bed.webp" alt=""><div class="fade"></div><div class="hx"><p class="in">${t === today() ? 'Heute' : D[P.dow(t)]} ins Bett um</p><h1 class="h t in" style="--fs:36;--i:1">${z.bed}</h1><div class="meta in" style="--i:2"><span class="h clock o">${hrs(z.hours)}</span><span>Schlaf<br><span class="mut">Aufstehen um ${z.wake}</span></span></div></div></div>
+  return `<div class="hero slp"><img class="cov" src="img/bed.webp" alt=""><div class="fade"></div><div class="hx"><p class="in">Heute ins Bett um</p><h1 class="h t in" style="--fs:36;--i:1">${z.bed}</h1><div class="meta in" style="--i:2"><span class="h clock o">${hrs(z.hours)}</span><span>Schlaf<br><span class="mut">Aufstehen um ${z.wake}</span></span></div></div></div>
   ${z.why.length || !z.ok ? `<div class="pad">${z.why.map(x => `<p class="wy">${esc(x)}</p>`).join('')}${z.ok ? '' : `<button class="tipp" style="margin:14px 0 0;width:100%" data-a="short8" data-date="${t}"><b>Das sind weniger als 8 Stunden.</b> Vorschläge ansehen</button>`}</div>` : ''}
   <div class="pad" style="margin-top:18px">${B('night', 'Diese Nacht ändern', `data-date="${t}"`, '', 'sec slim')}</div>
   <h2 class="h sec">Nächste 7 Nächte</h2><div class="pad nights"><div class="ax"><span>20:00</span><span>0:00</span><span>4:00</span><span>8:00</span><span>12:00</span></div>${nights.map((n, i) => `<button class="nt in" style="--i:${i}" data-a="night" data-date="${n.date}"><span class="h">${DS[P.dow(n.date)]}</span><span class="tr"><i class="${n.ok ? '' : 'lo'}" style="left:${X(n.bedM)}%;width:${X(n.wakeM) - X(n.bedM)}%"><b>${n.bed}</b><b>${n.wake}</b></i></span><span class="h ${n.ok ? '' : 'o'}">${hrs(n.hours)}</span></button>`).join('')}</div>
@@ -329,7 +330,7 @@ V.schlaf = () => {
 };
 const hrs = h => { const m = Math.round(h * 60); return Math.floor(m / 60) + ':' + pad(m % 60) + ' h'; };
 const lastNight = t => (store.settings.sleepLog || {})[t];
-const sleepRow = t => { const z = P.sleep(t, store); return `<button class="slprow in" data-a="tab" data-t="schlaf" style="--i:5"><img src="img/room.webp" alt="" loading="lazy"><span><span class="mut">${t === today() ? 'Heute' : 'Dann'} ins Bett um</span><b class="h">${z.bed}</b><span class="mut sm">${hrs(z.hours)} Schlaf, Aufstehen ${z.wake}</span></span></button>`; };
+const sleepRow = t => { const z = P.sleep(t, store); return `<button class="slprow in" data-a="tab" data-t="schlaf" style="--i:5"><img src="img/room.webp" alt="" loading="lazy"><span><span class="mut">Heute ins Bett um</span><b class="h">${z.bed}</b><span class="mut sm">${hrs(z.hours)} Schlaf, Aufstehen ${z.wake}</span></span></button>`; };
 const B = (a, t, at = '', i = '', c = '') => `<button class="slab btn ${c}" data-a="${a}" ${at}>${i ? ic(i) : ''}${t}</button>`;
 const sw = (a, n, s, on) => `<button class="row ${on ? 'on' : ''}" data-a="${a}" role="switch" aria-checked="${!!on}"><span><b>${n}</b><span class="mut sm">${s}</span></span><span class="sw"></span></button>`;
 function dayCard(d, i) {
@@ -601,7 +602,7 @@ function doAdvice(id, date, st, to) {
 }
 function say(txt, date) {
   const p = P.parseText(txt, today()); if (!txt.trim()) return;
-  const hasDay = /heute|morgen|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag/i.test(txt); if (p && !hasDay && !p.dm && p.type !== 'wake') p.date = date;
+  const hasDay = /heute|morgen|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag/i.test(txt); if (p && !hasDay && !p.dm && p.type !== 'wake') p.date = date; if (p && p.type === 'bed' && !p.dm && (!hasDay || p.date === today())) p.date = night();
   if (!p) return sheet(`<h2 class="h">Nicht verstanden</h2><p>„${esc(txt)}“</p><p>Schreib zum Beispiel: „Training fällt morgen aus“, „Gym von Donnerstag auf Mittwoch“ oder „Lernen bis 22 Uhr“.</p>${opt('saynote', 'Als Notiz speichern', dayName(date), `data-t="${esc(txt)}" data-date="${date}"`)}${opt('status', 'Status wählen', 'Zurück zur Auswahl', `data-date="${date}"`)}`);
   if (p.type === 'diary') { const m = played().filter(m => P.diff(m.date, today()) < 8).pop(); return m ? diarySheet(m.id, txt) : sheet(`<h2 class="h">Kein Match gefunden</h2><p>In den letzten Tagen ist keins eingetragen.</p>${opt('match', 'Match eintragen', 'Danach kannst du erzählen, wie es war')}`); }
   if (p.type === 'exam') return examSheet({ subj: p.subj, date: p.date });
@@ -628,7 +629,7 @@ function sayOk() {
   if (['ball', 'study', 'gym', 'move', 'bed', 'wake'].includes(p.type) && (W1.length || !z.ok)) setTimeout(() => sheet(`<h2 class="h">Kurzer Hinweis</h2>${W1.map(x => `<p class="wy">${esc(x)}</p>`).join('')}${z.ok ? '' : `<p class="wy">So bleiben nur ${hrs(z.hours)} Schlaf (${z.bed} bis ${z.wake}).</p>`}<div style="height:8px"></div>${after.gym ? opt('advice', 'Vorschläge fürs Gym', 'Leichter, kürzer oder verschieben', `data-st="tired" data-date="${p.date}"`) : ''}${opt('edit', 'Tag ansehen', 'Alle Zeiten ändern', `data-date="${p.date}"`)}${z.ok ? '' : opt('night', 'Schlaf ändern', 'Aufstehen oder Bettzeit', `data-date="${p.date}"`)}${opt('close', 'Passt so', 'Nichts weiter ändern')}`), 1850);
 }
 function nightSheet(date) {
-  const z = P.sleep(date, store); sheet(`<h2 class="h">Nacht auf ${D[P.dow(P.add(date, 1))]}</h2>${z.why.map(x => `<p class="wy">${esc(x)}</p>`).join('')}<div class="two"><label class="f">Ins Bett<input id="n-bed" type="time" value="${z.bed}" data-date="${date}"></label><label class="f">Aufstehen<input id="n-wake" type="time" value="${z.wake}" data-date="${date}"></label></div><p>Das sind <b class="${z.ok ? '' : 'o'}">${hrs(z.hours)}</b>. Dein Ziel: 8 bis 9 Stunden.</p>${z.own ? opt('nreset', 'Automatisch berechnen', 'Eigene Zeiten für diese Nacht entfernen', `data-date="${date}"`) : ''}${opt('edit', 'Lernen oder Training später?', 'Zeiten von ' + D[P.dow(date)] + ' ändern', `data-date="${date}"`)}${B('close', 'Fertig', '', '', 'slim')}`);
+  const z = P.sleep(date, store); sheet(`<h2 class="h">Nacht auf ${D[P.dow(P.add(date, 1))]}</h2>${z.why.map(x => `<p class="wy">${esc(x)}</p>`).join('')}<div class="two"><label class="f">Ins Bett<input id="n-bed" type="time" value="${z.bed}" data-date="${date}"></label><label class="f">Aufstehen<input id="n-wake" type="time" value="${z.wake}" data-date="${date}"></label></div><p>Das sind <b class="${z.ok ? '' : 'o'}">${hrs(z.hours)}</b>. Dein Ziel: 8 bis 9 Stunden.</p>${z.own ? opt('nreset', 'Automatisch berechnen', 'Eigene Zeiten für diese Nacht entfernen', `data-date="${date}"`) : ''}${date < P.START ? '' : opt('edit', 'Lernen oder Training später?', 'Zeiten von ' + D[P.dow(date)] + ' ändern', `data-date="${date}"`)}${B('close', 'Fertig', '', '', 'slim')}`);
 }
 function short8(date) {
   const z = P.sleep(date, store), n = P.day(P.add(date, 1), store), late = P.clock(z.bedM + P.sleepCfg(store.settings).goal * 60);
@@ -738,7 +739,11 @@ let seen = today(); document.addEventListener('visibilitychange', () => { if (do
 let rz = innerWidth; addEventListener('resize', () => { if (innerWidth === rz) return; rz = innerWidth; if (W && $('#track')) $('#track').scrollLeft = W.idx * $('#track').clientWidth; });
 
 derive();
-const boot = d => { if (needPlan()) return welcome(); go(d && V[d.tab] ? d.tab : 'heute'); if (W && cur() && !cur().end) openWo(); else W = null; };
+function nightFix() { // alte Version: „heute“ vor dem Start landete auf der Nacht nach dem ersten Tag
+  const s = store.settings, b = P.START, v = P.add(b, -1), a = P.add(b, 1), D1 = s.day || {}; if (!docs.settings || s.nfix || night() > v) return;
+  let n = { ...s, nfix: 1 }; if (D1[b] && D1[b].bed) { n = P.patchDay(n, v, { bed: D1[b].bed }); n = P.patchDay(n, b, { bed: null }); if (D1[a] && D1[a].wake) { n = P.patchDay(n, b, { wake: D1[a].wake }); n = P.patchDay(n, a, { wake: null }); } } save('settings', n);
+}
+const boot = d => { nightFix(); if (needPlan()) return welcome(); go(d && V[d.tab] ? d.tab : 'heute'); if (W && cur() && !cur().end) openWo(); else W = null; };
 const hot = window.claude && claude.hot; if (hot && hot.snapshot) hot.snapshot(() => ({ tab }));
 if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
 connect();
