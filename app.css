@@ -186,3 +186,4 @@ textarea{display:block;width:100%;margin-top:5px;border:0;border-radius:12px;bac
 @keyframes slide{from{opacity:.2;transform:translate3d(calc(var(--dir,1)*36px),0,0)}}#view.slide{animation:slide .34s var(--out)}
 @media(max-width:374px){.stat button{padding:8px 8px;gap:8px;font-size:15px}.stat .ic{font-size:23px}}
 .wkh{font-size:27px;margin:8px 0 12px}
+.mc{text-align:left;display:block;width:100%}.mc p .ink{color:var(--ink);font-weight:650}

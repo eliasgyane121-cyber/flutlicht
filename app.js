@@ -96,6 +96,31 @@ function stats(l) {
   }
   return { vol, sets, reps, min: Math.max(1, Math.round((last - l.start) / 6e4)), rec, first };
 }
+// Zählt nur, wenn wirklich trainiert wurde: halbe Sätze abgehakt und mindestens 10 Min.
+const need = l => Math.ceil(l.items.reduce((a, x) => a + x.sets, 0) / 2);
+const counts = l => { const s = stats(l); return s.sets >= need(l) && s.min >= 10; };
+const COUNT = 'Zählt nur mit mindestens der Hälfte der Sätze und 10 Minuten Training.';
+// Bestwerte: automatisch aus den Trainings, dazu eigene Einträge
+const BIG = ['goblet', 'hipthrust', 'rudern', 'plank'], bigs = () => BIG.map((x, i) => { const c = (store.settings.big || {})[i]; return EX[c] ? c : x; });
+const beats = (id, a, b) => EX[id].t === 'time' ? a.r - b.r || (a.kg || 0) - (b.kg || 0) : (a.kg || 0) - (b.kg || 0) || a.r - b.r;
+const topSet = (id, L) => L.reduce((a, b) => beats(id, b, a) > 0 ? b : a);
+function marks(id) {
+  const m = {}, add = (d, s) => { (m[d] = m[d] || []).push(s); };
+  for (const l of logs()) if (l.end) for (const s of doneSets(l, id)) add(l.date, s);
+  for (const [k, v] of Object.entries(store.settings.marks || {})) if (v && k.startsWith(id + '_')) add(k.slice(id.length + 1), v);
+  return Object.keys(m).sort().map(d => ({ d, ...topSet(id, m[d]) }));
+}
+function bigCard(id, i) {
+  const M = marks(id), time = EX[id].t === 'time', T = M.length ? topSet(id, M) : null, F = M[0], u = time ? 'Sek.' : 'kg', dv = T ? (time ? T.r - F.r : (T.kg || 0) - (F.kg || 0)) : 0, dr = T && !time ? T.r - F.r : 0;
+  const main = T ? (time ? T.r : T.kg || 0) : 0, sub = T ? (time ? (T.kg ? 'mit ' + num(T.kg) + ' kg extra' : 'ohne Gewicht') : '× ' + T.r + ' Wdh.') : 'Noch kein Eintrag';
+  return `<button class="mc in" style="--i:${i}" data-a="mark" data-i="${i}"><h3>${EX[id].n}</h3><div class="h v">${T ? `<span data-n="${main}">${num(main)}</span> <small>${u}</small>` : '<span class="mut">–</span>'}</div><p><b class="ink">${sub}</b></p><p>${!T ? 'Kommt aus deinem Training' : dv > 0 ? `<b class="o">+${num(dv)} ${u}</b> seit ${dm(F.d)}` : !dv && dr > 0 ? `<b class="o">+${dr} Wdh.</b> seit ${dm(F.d)}` : 'Start am ' + dm(F.d)}</p></button>`;
+}
+function markSheet(i) {
+  const id = bigs()[i], M = marks(id), T = M.length ? topSet(id, M) : { kg: 0, r: EX[id].t === 'time' ? 30 : 10 }, time = EX[id].t === 'time', all = Object.keys(EX).filter(x => EX[x].t !== 'body' && !EX[x].nr && x !== 'wallsit' && !bigs().includes(x) && ['A', 'B', 'C'].some(k => G[k].ex.some(e => e[0] === x)));
+  const F = (k, n, v) => `<label class="f">${n}<input id="k-${k}" inputmode="decimal" autocomplete="off" value="${String(v || '').replace('.', ',')}"></label>`;
+  sheet(`<h2 class="h">${EX[id].n}</h2><p>Dein bester Satz im Training landet automatisch hier. Du kannst auch selbst etwas eintragen:</p><div class="two">${time ? F('r', 'Sekunden', T.r) + F('kg', 'kg extra', T.kg) : F('kg', id === 'kurzhantel' ? 'kg pro Hantel' : 'kg', T.kg) + F('r', 'Wiederholungen', T.r)}</div>${B('marksave', 'Speichern', `data-i="${i}"`, '', 'slim')}
+  ${(store.settings.marks || {})[id + '_' + today()] ? `<div style="height:12px"></div>${B('markdel', 'Heutigen Eintrag löschen', `data-i="${i}"`, '', 'sec slim')}` : ''}<h3 class="h" style="font-size:27px;margin:28px 0 12px">Andere Übung zeigen</h3><div class="kinds">${all.map(x => `<button data-a="markex" data-i="${i}" data-id="${x}">${EX[x].n}</button>`).join('')}</div>`);
+}
 const logId = (date, kind) => `log_${date}_${kind}`;
 const dayDone = d => { const g = d.gym; return g && (store.logs[logId(d.date, g.kind)] || {}).end ? store.logs[logId(d.date, g.kind)] : null; };
 
@@ -116,7 +141,6 @@ const REC = ['20 Min. locker spazieren', 'Faszienrolle oder leicht dehnen', 'Gut
 function events(d) {
   const e = []; const A = (t, b, s = '', c = '') => e.push({ t, b, s, c });
   if (d.school) A(d.school, 'Schule aus', d.exam ? d.exam + ' heute' : '');
-  if (d.measure) A('11:00', 'Fortschritt messen', 'Sprunghöhe, Kraft, Plank', 'mess');
   if (d.gym) A(d.gym.time, `${longName(d.gym.kind)}`, `${d.gym.min} Min.${d.gym.light ? ', leicht' : ''}${d.gym.short ? ', kurz' : ''}${d.gym.tired ? ', weniger Sätze' : ''}`, 'gym');
   if (d.ball) A(d.ball[0], 'Basketball', d.ball[1] ? 'bis ' + d.ball[1] : 'Training');
   if (d.match) A(d.match.time, 'Match: ' + d.match.opp, d.match.loc, 'gym');
@@ -141,7 +165,6 @@ const V = {
     else if (d.ball) { title = 'Basketball'; meta = `<span class="h clock o">${d.ball[0]}</span><span>${d.ball[1] ? 'bis ' + d.ball[1] : 'Heute kein Gym'}</span>`; }
     else if (d.act === 'recovery') { title = 'Recovery'; meta = '<span>Heute lädst du auf.</span>'; }
     else { title = esc(d.pause || 'Frei'); meta = d.learn ? `<span>${esc(d.learn)}</span>` : '<span>Erholung macht dich stärker.</span>'; }
-    if (d.measure && !(store.prog[t === P.END5 ? 'end' : 'start'])) { const M = `data-slot="${t === P.END5 ? 'end' : 'start'}"`; btn = g && !done ? `<div class="go duo">${B('measure', 'Messen', M)}${B('start', open ? 'Weiter' : 'Training', `data-kind="${g.kind}"`, 'play', 'sec')}</div>` : B('measure', 'Fortschritt messen', M); }
     const show = pre ? P.day(P.START, store) : d, m = P.matches(store).find(m => m.date + m.time >= t + hm()), test = (store.settings.test || {})[P.monday(t)], tired = (store.settings.tired || {})[t];
     let nx = null; if (!g && !d.match) for (let i = 1; i < 21 && !nx; i++) { const x = P.day(P.add(t, i), store); if (x.gym) nx = x; }
     const Q = [['test', 'Testwoche', 'test', test], ['match', 'Match', 'match', 0], ['tired', 'Bin müde', 'tired', tired], ['move', 'Tag verschieben', 'move', 0]];
@@ -176,17 +199,15 @@ const V = {
     const t = today(), d = t < P.START ? {} : P.day(t, store), k = d.gym && d.gym.kind, list = ['A', 'B', 'C']; if (k && !list.includes(k)) list.unshift(k); else if (k) { list.splice(list.indexOf(k), 1); list.unshift(k); }
     const L = logs().filter(l => l.end).reverse().slice(0, 12);
     return `<div class="top"><h1 class="h">Workout</h1></div>${list.concat(['M', 'H'].filter(x => x !== k)).map((x, i) => `<button class="gc in lk-${G[x].look}" style="--i:${i}" data-a="prev" data-kind="${x}"><span class="bgp"><img src="img/${gymPic(x)}.webp" alt=""></span><span class="h L">${G[x].soft ? '' : G[x].look}</span>${x === k ? `<span class="slab td">Heute ${d.gym.time}</span>` : ''}<span class="x"><span class="h n">${G[x].of ? G[x].n + '<br>' : ''}${G[x].t}</span><span>${G[x].min} Min.</span></span></button>`).join('')}
-    <h2 class="h sec">Verlauf</h2>${L.length ? `<div class="pad">${L.map(l => { const s = stats(l); return `<button class="row" data-a="showFin" data-id="${l.id}"><span class="h o" style="font-size:36px;width:34px">${G[l.kind].look}</span><span><b>${G[l.kind].t}</b><span class="mut sm">${DS[P.dow(l.date)]} ${dm(l.date)} · ${s.sets} Sätze · ${s.min} Min.</span></span><span class="h" style="font-size:28px">${s.vol ? num(s.vol) + ' kg' : s.min + ' Min.'}</span></button>`; }).join('')}</div>` : '<p class="empty">Hier landet jedes fertige Training. Das erste wartet schon.</p>'}`;
+    <h2 class="h sec">Verlauf</h2>${L.length ? `<div class="pad">${L.map(l => { const s = stats(l); return `<button class="row" data-a="showFin" data-id="${l.id}"><span class="h o" style="font-size:36px;width:34px">${G[l.kind].look}</span><span><b>${G[l.kind].t}</b><span class="mut sm">${DS[P.dow(l.date)]} ${dm(l.date)} · ${s.sets} Sätze · ${s.min} Min.${G[l.kind].soft || counts(l) ? '' : ' · zählt nicht'}</span></span><span class="h" style="font-size:28px">${s.vol ? num(s.vol) + ' kg' : s.min + ' Min.'}</span></button>`; }).join('')}</div>` : '<p class="empty">Hier landet jedes fertige Training. Das erste wartet schon.</p>'}`;
   },
   progress() {
     const t = today(), all = logs().filter(l => l.end && !G[l.kind].soft); let plan = 0, did = 0;
-    const cols = [0, 1, 2, 3, 4].map(i => { const m = P.add(P.START, i * 7), n = P.week(m, store).days.filter(d => d.gym && !G[d.gym.kind].soft).length, x = all.filter(l => P.monday(l.date) === m).length; plan += n; did += x; return `<div><div class="c ${P.monday(t) === m ? 'now' : ''}">${Array.from({ length: Math.max(n, x) }, (_, j) => `<i class="${Math.max(n, x) - j <= x ? 'on' : ''}"></i>`).join('')}</div><p>W${i + 1}</p></div>`; }).join('');
+    const cols = [0, 1, 2, 3, 4].map(i => { const m = P.add(P.START, i * 7), n = P.week(m, store).days.filter(d => d.gym && !G[d.gym.kind].soft).length, x = all.filter(l => P.monday(l.date) === m && counts(l)).length; plan += n; did += x; return `<div><div class="c ${P.monday(t) === m ? 'now' : ''}">${Array.from({ length: Math.max(n, x) }, (_, j) => `<i class="${Math.max(n, x) - j <= x ? 'on' : ''}"></i>`).join('')}</div><p>W${i + 1}</p></div>`; }).join('');
     const ids = [...new Set(all.flatMap(l => l.items.map(x => x.id)))].filter(id => EX[id] && EX[id].t !== 'body' && !EX[id].nr && all.some(l => best(id, l))); if (!ids.includes(exSel)) exSel = ids[0];
-    const a = store.prog.start, b = store.prog.end;
     return `<div class="top"><div><h1 class="h">Progress</h1><p>5 Wochen, 28.12. bis 31.1.</p></div></div>
-    <div class="pad" style="display:flex;align-items:baseline;gap:14px;margin-bottom:10px"><span class="h o" style="font-size:112px;line-height:.8" data-n="${did}">${did}</span><span class="mut">von ${plan} Gym-Trainings<br>in 5 Wochen geschafft</span></div><div class="wk5">${cols}</div>
-    <h2 class="h sec">Deine 4 Werte</h2><div class="ms">${MS.map(([k, n, u], i) => { const x = a && a[k], y = b && b[k], v = y || x; return `<div class="mc in" style="--i:${i}"><h3>${n}</h3><div class="h v">${v ? `<span data-n="${v}">${num(v)}</span> <small>${u}</small>` : '<span class="mut">–</span>'}</div><p>${x && y ? `<b class="o">${y >= x ? '+' : '−'}${num(Math.abs(y - x))} ${u}</b> seit 30.12.` : x ? 'Start, Vergleich am 31.1.' : 'Messen am 30.12.'}</p></div>`; }).join('')}</div>
-    <div class="pad" style="margin-top:16px">${B('measure', a && t > '2027-01-15' ? 'Endwerte eintragen' : a ? 'Startwerte ändern' : 'Startwerte eintragen', `data-slot="${a && t > '2027-01-15' ? 'end' : 'start'}"`, '', 'sec slim')}</div>
+    <div class="pad" style="display:flex;align-items:baseline;gap:14px;margin-bottom:10px"><span class="h o" style="font-size:112px;line-height:.8" data-n="${did}">${did}</span><span class="mut">von ${plan} Gym-Trainings<br>in 5 Wochen geschafft</span></div><div class="wk5">${cols}</div><p class="pad mut sm" style="margin-top:12px">${COUNT}</p>
+    <h2 class="h sec">Deine 4 Übungen</h2><div class="ms">${bigs().map(bigCard).join('')}</div>
     <h2 class="h sec">Verlauf pro Übung</h2>${ids.length ? `<div class="chips">${ids.map(id => `<button class="${id === exSel ? 'on' : ''}" data-a="exsel" data-id="${id}">${EX[id].n}</button>`).join('')}</div><div class="ch">${chart(exSel, all)}</div>` : '<p class="empty">Nach deinem ersten Workout siehst du hier, wie deine Gewichte steigen.</p>'}
     <h2 class="h sec">Einstellungen</h2><div class="pad">${sw('snd', 'Sounds', 'Leise Klicks und Töne', opts.snd)}${sw('hap', 'Vibration', 'Kurzes Tippen, falls dein iPhone es unterstützt', opts.hap)}</div>
     <h2 class="h sec">Sicherung</h2><div class="pad"><p class="mut" style="margin-bottom:14px"><span id="cloud">${cloudText()}</span>. ${WEB ? 'Sichere ab und zu alles, zum Beispiel vor einem Handywechsel.' : 'Hier nimmst du Plan und Trainings in die installierte App mit.'}</p>${B('backup', 'Sichern oder laden', '', '', 'sec slim')}</div>`;
@@ -205,7 +226,6 @@ V.schlaf = () => {
 const hrs = h => { const m = Math.round(h * 60); return Math.floor(m / 60) + ':' + pad(m % 60) + ' h'; };
 const lastNight = t => (store.settings.sleepLog || {})[t];
 const sleepRow = t => { const z = P.sleep(t, store); return `<button class="slprow in" data-a="tab" data-t="schlaf" style="--i:5"><img src="img/room.webp" alt="" loading="lazy"><span><span class="mut">${t === today() ? 'Heute' : 'Dann'} ins Bett um</span><b class="h">${z.bed}</b><span class="mut sm">${hrs(z.hours)} Schlaf, Aufstehen ${z.wake}</span></span></button>`; };
-const MS = [['jump', 'Sprunghöhe', 'cm', 1], ['goblet', 'Goblet Squat, 10 Wdh.', 'kg', 1], ['brust', 'Brustpresse, 10 Wdh.', 'kg', 2.5], ['plank', 'Plank', 'Sek.', 5]];
 const B = (a, t, at = '', i = '', c = '') => `<button class="slab btn ${c}" data-a="${a}" ${at}>${i ? ic(i) : ''}${t}</button>`;
 const sw = (a, n, s, on) => `<button class="row ${on ? 'on' : ''}" data-a="${a}" role="switch" aria-checked="${!!on}"><span><b>${n}</b><span class="mut sm">${s}</span></span><span class="sw"></span></button>`;
 function dayCard(d, i) {
@@ -276,7 +296,7 @@ function bars() { const l = cur(); [...document.querySelectorAll('.bars i')].for
 function panel(i, fresh = -1) {
   const l = cur(), el = $('#track').children[i], g = G[l.kind];
   if (i === 0) { el.innerHTML = `<div class="pic"><img src="img/${{ A: 'rack', B: 'rack', C: 'rack', M: 'roller', H: 'room' }[g.look]}.webp" alt=""></div><div class="bd"><h2 class="h">Aufwärmen</h2><ul class="tick" style="margin-bottom:18px">${g.warm.map(x => `<li>${ic('check')}${x}</li>`).join('')}</ul><div class="go">${B('nextp', 'Bin warm')}</div></div>`; return; }
-  if (i > l.items.length) { const open = l.items.reduce((a, x) => a + Math.max(0, x.sets - doneSets(l, x.id).length), 0); el.innerHTML = `<div class="sum"><h2 class="h">${open ? 'Fast fertig' : 'Alles drin'}</h2>${l.items.map((x, k) => `<button class="row" data-a="jump" data-i="${k + 1}"><span class="h ${doneSets(l, x.id).length >= x.sets ? 'o' : 'mut'}" style="font-size:30px;width:48px">${doneSets(l, x.id).length}/${x.sets}</span><b>${EX[x.id].n}</b></button>`).join('')}</div><div class="bd" style="margin:0"><div class="go">${B('finish', open ? 'Trotzdem beenden' : 'Workout beenden', Object.values(l.ex).some(a => a.some(Boolean)) ? '' : 'disabled')}</div></div>`; return; }
+  if (i > l.items.length) { const open = l.items.reduce((a, x) => a + Math.max(0, x.sets - doneSets(l, x.id).length), 0); el.innerHTML = `<div class="sum"><h2 class="h">${open ? 'Fast fertig' : 'Alles drin'}</h2>${G[l.kind].soft || counts(l) ? '' : `<p class="wy">${COUNT}</p>`}${l.items.map((x, k) => `<button class="row" data-a="jump" data-i="${k + 1}"><span class="h ${doneSets(l, x.id).length >= x.sets ? 'o' : 'mut'}" style="font-size:30px;width:48px">${doneSets(l, x.id).length}/${x.sets}</span><b>${EX[x.id].n}</b></button>`).join('')}</div><div class="bd" style="margin:0"><div class="go">${B('finish', open ? 'Trotzdem beenden' : 'Workout beenden', Object.values(l.ex).some(a => a.some(Boolean)) ? '' : 'disabled')}</div></div>`; return; }
   const it = l.items[i - 1], e = EX[it.id], sets = (l.ex[it.id] || []), n = Math.max(it.sets, sets.length), c = Array.from({ length: n }, (_, k) => k).find(k => !sets[k]), v = val(it.id, l), old = lastSets(it.id, W.id), time = e.t === 'time';
   const stp = (k, val, lab, st) => `<div class="stp"><div class="v"><input id="${it.id}-${k}" data-k="${k}" data-ex="${it.id}" inputmode="decimal" autocomplete="off" value="${String(val).replace('.', ',')}" aria-label="${lab}"><small>${lab}</small></div><button data-a="step" data-ex="${it.id}" data-k="${k}" data-s="${-st}" aria-label="${lab} weniger">${ic('minus')}</button><button data-a="step" data-ex="${it.id}" data-k="${k}" data-s="${st}" aria-label="${lab} mehr">${ic('plus')}</button></div>`;
   el.innerHTML = `<div class="pic">${pic(it.id)}</div><div class="bd"><h2 class="h">${e.n}</h2><div class="inf"><span class="slab chip">${it.sets} × ${rng(it)}${time ? ' Sek.' : ''}</span><span class="sm">${e.s || e.m}</span><button class="tq" data-a="tech" data-ex="${it.id}">Technik</button></div>
@@ -331,7 +351,7 @@ function finish() { if (!W || !cur()) return; clearInterval(rt); const id = W.id
 function showFin(id, fresh) {
   const l = store.logs[id], s = stats(l); s.first.sort((a, b) => b[1] - a[1]);
   const R = (x, t) => `<div class="rec in" style="--i:${6 + t}"><span>${EX[x[0]].n}</span><span class="h">${num(x[1])} ${EX[x[0]].t === 'time' ? 'Sek.' : 'kg'}</span></div>`;
-  $('#fin').innerHTML = `<div class="fb"></div>${fresh ? Array.from({ length: 26 }, (_, i) => `<i class="sp" style="--x:${Math.cos(i * 2.4) * (90 + i * 9 % 170) | 0}px;--y:${Math.sin(i * 2.4) * (90 + i * 13 % 190) | 0}px"></i>`).join('') : ''}<div class="fin enter"><div class="fath"><img src="img/hero.webp" alt=""></div><h2 class="h in">${s.rec.length ? 'Neuer<br>Rekord' : 'Stark<br>gemacht'}</h2><p class="in" style="--i:1">${longName(l.kind)}, ${D[P.dow(l.date)]} ${dm(l.date)}</p>
+  $('#fin').innerHTML = `<div class="fb"></div>${fresh ? Array.from({ length: 26 }, (_, i) => `<i class="sp" style="--x:${Math.cos(i * 2.4) * (90 + i * 9 % 170) | 0}px;--y:${Math.sin(i * 2.4) * (90 + i * 13 % 190) | 0}px"></i>`).join('') : ''}<div class="fin enter"><div class="fath"><img src="img/hero.webp" alt=""></div><h2 class="h in">${s.rec.length ? 'Neuer<br>Rekord' : 'Stark<br>gemacht'}</h2><p class="in" style="--i:1">${longName(l.kind)}, ${D[P.dow(l.date)]} ${dm(l.date)}${G[l.kind].soft || counts(l) ? '' : `<br><b>${COUNT}</b>`}</p>
   ${s.vol ? `<div class="h vol in" style="--i:2"><span data-n="${Math.round(s.vol)}">${num(Math.round(s.vol))}</span> <small>kg bewegt</small></div>` : ''}${s.rec.length ? `<h3 class="h" style="font-size:30px;margin-bottom:12px">Rekorde</h3>${s.rec.map(R).join('')}` : s.first.length ? `<h3 class="h" style="font-size:30px;margin-bottom:12px">Erste Bestwerte</h3>${s.first.slice(0, 3).map(R).join('')}` : ''}<div class="g3">${[[s.sets, 'Sätze'], [s.reps, 'Wdh.'], [s.min, 'Min.']].map(([n, t], i) => `<div class="in" style="--i:${3 + i}"><b class="h" data-n="${n}">${n}</b><span class="mut">${t}</span></div>`).join('')}</div>
   <div class="stick">${B('finx', 'Fertig')}</div></div>`;
   $('#fin').hidden = false; $('#fin').scrollTop = 0; countUp($('#fin'));
@@ -434,9 +454,6 @@ function testSheet() {
   const m = P.monday(today()) < P.START ? P.START : P.monday(today()), T = store.settings.test || {}, L = [m, P.add(m, 7), P.add(m, 14)];
   sheet(`<h2 class="h">Testwoche</h2><p>Di: Goblet Squat, Bulgarian, Beinbeuger. Do: Kurzhanteldrücken, Rudern. Sonntag lernen statt Gym.</p>${L.filter(x => x !== P.START).map(x => opt('testset', `${dm(x)} bis ${dm(P.add(x, 6))}`, T[x] ? 'Testwoche ist an, tippen zum Ausschalten' : 'Tippen zum Einschalten', `data-m="${x}"`, T[x] ? 'on' : '')).join('')}`);
 }
-function measureSheet(slot) {
-  const x = store.prog[slot] || {}; sheet(`<h2 class="h">${slot === 'end' ? 'Endwerte' : 'Startwerte'}</h2><p>Aufwärmen, sauber bleiben und bei Schmerz stoppen. Leer lassen geht auch.</p><div class="two">${MS.map(([k, n, u]) => `<label class="f">${n} (${u})<input id="p-${k}" inputmode="decimal" autocomplete="off" value="${x[k] ? String(x[k]).replace('.', ',') : ''}"></label>`).join('')}</div>${B('psave', 'Speichern', `data-slot="${slot}"`, '', 'slim')}`);
-}
 /* ---------- Sicherung und erster Start ---------- */
 const pack = () => 'FLUTLICHT1:' + JSON.stringify({ ...docs, plan: docs.plan || { ...window.PLAN_DATA, u: 1 } });
 function unpack(txt) {
@@ -447,7 +464,7 @@ function unpack(txt) {
   derive(); keep(); flushSoon(); return true;
 }
 const loadForm = `<label class="f">Sicherung hier einfügen<textarea id="b-txt" rows="3" autocomplete="off" spellcheck="false" placeholder="FLUTLICHT1:"></textarea></label>${B('bload', 'Laden', '', '', 'slim')}`;
-const backupSheet = () => sheet(`<h2 class="h">Sicherung</h2><p>Enthält Plan, Matches, Trainings und Messwerte. Teile sie mit niemandem.</p>${B('bcopy', 'Alles kopieren', '', '', 'slim')}${WEB ? `<div style="height:12px"></div>${B('bfile', 'Als Datei sichern', '', '', 'sec slim')}` : ''}<h3 class="h" style="font-size:30px;margin:28px 0 12px">Laden</h3>${loadForm}${WEB ? '<label class="f" style="margin-top:14px">Oder Datei wählen<input id="b-file" type="file" accept=".txt,text/plain"></label>' : ''}`);
+const backupSheet = () => sheet(`<h2 class="h">Sicherung</h2><p>Enthält Plan, Matches, Trainings und Bestwerte. Teile sie mit niemandem.</p>${B('bcopy', 'Alles kopieren', '', '', 'slim')}${WEB ? `<div style="height:12px"></div>${B('bfile', 'Als Datei sichern', '', '', 'sec slim')}` : ''}<h3 class="h" style="font-size:30px;margin:28px 0 12px">Laden</h3>${loadForm}${WEB ? '<label class="f" style="margin-top:14px">Oder Datei wählen<input id="b-file" type="file" accept=".txt,text/plain"></label>' : ''}`);
 const installed = () => matchMedia('(display-mode:standalone)').matches || navigator.standalone === true;
 let prompt_ = null, here = false; addEventListener('beforeinstallprompt', e => { e.preventDefault(); prompt_ = e; if (needPlan()) welcome(); });
 const needPlan = () => WEB && !docs.plan && !window.PLAN_DATA;
@@ -488,7 +505,9 @@ const act = {
   medit: e => { mf = P.matches(store).find(m => m.id === e.dataset.id); matchSheet(); },
   msave: () => { const o = { opp: $('#m-opp').value.trim(), date: $('#m-date').value, time: $('#m-time').value, loc: $('#m-loc').value.trim() || 'heim' }; if (!o.opp || !o.date || !o.time) return toast('Gegner, Datum und Uhrzeit fehlen noch.'); o.id = mf && mf.id || 'x' + Date.now().toString(36); save('match_' + o.id, o); mf = null; close(); refresh(); toast('Match gespeichert. Der Plan passt sich an.'); if (P.day(o.date, store).gym) setTimeout(() => adviceSheet('match', o.date), 500); },
   mdel: () => { save('match_' + mf.id, { id: mf.id, del: true }); mf = null; close(); refresh(); toast('Match gelöscht.'); },
-  measure: e => measureSheet(e.dataset.slot), psave: e => { const o = { date: today() }; MS.forEach(([k]) => o[k] = nOf($('#p-' + k).value)); save('prog_' + e.dataset.slot, o); close(); go(tab, true); toast('Werte gespeichert.'); },
+mark: e => markSheet(+e.dataset.i), markex: e => { setS('big', e.dataset.i, e.dataset.id); refresh(); markSheet(+e.dataset.i); },
+  marksave: e => { const id = bigs()[+e.dataset.i], n = k => parseFloat($('#k-' + k).value.replace(',', '.')) || 0, kg = Math.min(500, Math.max(0, n('kg'))), r = Math.min(999, Math.max(0, Math.round(n('r')))); if (!r) return toast(EX[id].t === 'time' ? 'Trag deine Sekunden ein.' : 'Trag deine Wiederholungen ein.'); setS('marks', id + '_' + today(), { kg, r }); close(); refresh(); toast('Eingetragen.'); },
+  markdel: e => { setS('marks', bigs()[+e.dataset.i] + '_' + today(), null); close(); refresh(); toast('Eintrag gelöscht.'); },
   exsel: e => { exSel = e.dataset.id; const x = document.querySelector('.chips').scrollLeft; go('progress', false); document.querySelector('.chips').scrollLeft = x; },
   prev: e => { const k = e.dataset.kind, t = today(), date = e.dataset.date || t, d = date < P.START ? {} : P.day(date, store), it = d.gym && d.gym.kind === k ? d.gym.items : P.items(k, date, { noBox: P.week(P.monday(date), store).matches.length > 0 }), l = store.logs[logId(t, k)]; sheet(`<h2 class="h">${G[k].t}</h2><p>${G[k].n}, ${d.gym && d.gym.kind === k ? d.gym.min : G[k].min} Min. Zuerst aufwärmen.</p>${it.map(x => { const o = lastSets(x.id); return `<button class="row" data-a="tech" data-ex="${x.id}"><span class="h o" style="font-size:26px;width:96px">${x.sets} × ${rng(x)}</span><span><b>${EX[x.id].n}</b><span class="mut sm">${o ? 'Zuletzt ' + setTxt(x.id, o[o.length - 1]) : EX[x.id].m}</span></span>${ic('r')}</button>`; }).join('')}${date === t ? `<div style="height:18px"></div>${l && l.end ? B('showFin', 'Ergebnis ansehen', `data-id="${logId(t, k)}"`) : B('start', l ? 'Weiter trainieren' : 'Jetzt starten', `data-kind="${k}"`, 'play')}` : ''}`); },
   tech: e => { const x = EX[e.dataset.ex]; sheet(`<h2 class="h">${x.n}</h2><p>${x.m}</p><div class="tips" ${x.mi ? '' : 'style="grid-template-columns:1fr"'}>${x.mi ? `<img src="img/m-${x.mi}.webp" alt="Beanspruchte Muskeln: ${x.m}">` : ''}<ul class="tick">${x.tips.map(t => `<li>${ic('check')}${t}</li>`).join('')}</ul></div><p>2 bis 3 Wiederholungen vor dem Limit aufhören.</p>`); },

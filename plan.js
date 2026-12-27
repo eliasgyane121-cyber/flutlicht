@@ -112,7 +112,7 @@
         if (d.date === C.trip.light && !d.match) { G_(d.i, 'B', '16:00'); d.gym.light = true; }
       }
     }
-    days.forEach(d => { if (d.match) { d.ball = null; d.gym = null; } if (d.date === '2026-12-30' || d.date === END5) d.measure = true; });
+    days.forEach(d => { if (d.match) { d.ball = null; d.gym = null; } });
     if (days[6].date === END5 && days[6].gym) days[6].gym.time = '11:30';
 
     // verschobene Gym-Tage
