@@ -230,7 +230,7 @@
     if (st === 'home') { A('H', 'Leicht zuhause', '20 Min. ohne Geräte'); mob(); }
     if (st === 'sore') {
       const L = g && G[g.kind].look, hit = g && (L === 'C' || (x.area === 'arme' && L === 'B') || (x.area === 'beine' && L === 'A') || x.area === 'ruecken');
-      if (x.area === 'schmerz') { A('pause', 'Pause machen', 'Kein Gym, kein Basketball. Sag Eltern und Trainer Bescheid'); mv(); }
+      if (x.area === 'schmerz' || x.area === 'krank') { A('pause', 'Pause machen', 'Kein Gym, kein Basketball. Sag Eltern und Trainer Bescheid'); mv(); }
       else if (x.area) { if (g && !hit) light(); rec(); mv(); if (x.area !== 'ruecken') mob(); }
     }
     if (out[0]) out[0].best = true;
@@ -244,7 +244,11 @@
     const times = [...t.matchAll(/(?:^|[^\d])([01]?\d|2[0-4])(?:[:.]([0-5]\d)(?!\d|\.)(?:\s*uhr)?|\s*uhr(?:\s*([0-5]\d))?)/g)].map(m => pad(+m[1] % 24) + ':' + (m[2] || m[3] || '00'));
     if (!times.length) { const m = t.match(/(?:um|bis|ab)\s+([01]?\d|2[0-4])\s/); if (m) times.push(pad(+m[1] % 24) + ':00'); }
     const to = dayAt.find(x => x.auf), src = dayAt.find(x => !x.auf), date = src ? src.d : base, time = times[0], no = has(/fällt .*aus|fällt aus|ausgefallen|abgesagt|entfällt|\bkein(e|en)?\b|gestrichen/), R = (type, o) => ({ type, date, time, ...o });
-    if (has(/schmerz|tut .*weh|verletz|muskelkater|cooked|beschwerd/)) return R('status', { st: 'sore', area: has(/schmerz|weh|verletz/) ? null : has(/arm|brust|schulter|bizeps|trizeps/) ? 'arme' : has(/bein|wade|knie|oberschenkel/) ? 'beine' : null });
+    const kind = has(/\bgym a\b|\bbeine?(training)?\b|leg ?day/) ? 'A' : has(/\bgym b\b|oberkörper|\barme\b|\bbrust\b/) ? 'B' : has(/\bgym c\b|ganzkörper/) ? 'C' : has(/mobility|dehnen/) ? 'M' : null;
+    const sh = t.match(/(halbe|eine|1|2|zwei|\d\d)\s*(stunden?|std|min\w*)?\s*(später|früher|nach hinten|nach vorne)/), gymW = has(/\bgym\b|krafttraining|workout/) || kind;
+    if (sh && !time) { const n = sh[1] === 'halbe' ? 30 : /min/.test(sh[2] || '') ? +sh[1] || 0 : (sh[1] === 'zwei' || sh[1] === '2' ? 2 : +sh[1] > 9 ? +sh[1] / 60 : 1) * 60; if (n) return R('shift', { what: gymW ? 'gym' : 'ball', min: /früher|vorne/.test(sh[3]) ? -n : n }); }
+    if (has(/krank|erkältet|fieber/)) return R('status', { st: 'sore', area: 'krank' });
+    if (has(/schmerz|\btu(t|n) .*weh|verletz|muskelkater|cooked|beschwerd/)) return R('status', { st: 'sore', area: has(/schmerz|weh|verletz/) ? null : has(/arm|brust|schulter|bizeps|trizeps/) ? 'arme' : has(/bein|wade|knie|oberschenkel/) ? 'beine' : null });
     if (has(/keine zeit|schaff.* nicht|stress/)) return R('status', { st: 'notime' });
     if (has(/aufsteh|aufwach|wecker/) && time) return R('wake', src ? {} : { date: add(base, 1) });
     if (has(/schlafen|ins bett/) && time) return R('bed');
@@ -252,8 +256,9 @@
     if (has(/schule|unterricht/) && time) return R('school');
     if (has(/lern|test|prüfung|schularbeit|hausübung|hausaufgabe/)) return R('study');
     if (has(/match|spiel /) && !no) return R('match');
-    if (has(/\bgym\b|krafttraining/)) { if (to) return R('move', { to: to.d }); if (no) return R('gymoff'); if (time) return R('gym'); }
-    if (has(/basketball|training|bball/)) { if (no) return R('balloff'); if (time) return R('ball', { end: times[1] || null }); }
+    if (has(/\bgym\b|krafttraining/)) { if (to) return R('move', { to: to.d }); if (no) return R('gymoff'); if (time) return R('gym', { kind }); return R('spont', { kind }); }
+    if (kind && !no && !to && has(/trainier|machen|training|mach |lust|will /)) return time ? R('gym', { kind }) : R('spont', { kind });
+    if (has(/basketball|training|bball/)) { if (no) return R('balloff'); if (time && !times[1] && has(/(bis|länger)/) && !has(/\bum\b|\bab\b/)) return R('ballend', { end: time }); if (time) return R('ball', { end: times[1] || null }); }
     if (has(/müde|kaputt|erschöpft|fertig/)) return R('status', { st: 'tired' });
     if (has(/zuhause|zu hause|daheim/)) return R('status', { st: 'home' });
     if (has(/erhol|pause|recovery|chillen/)) return R('status', { st: 'recover' });
