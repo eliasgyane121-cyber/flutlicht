@@ -183,7 +183,7 @@ const revMon = () => { const t = today(), w = P.dow(t), m = P.monday(t), x = w =
 let exF = null;
 function examSheet(f) {
   exF = f || {}; const L = Object.entries(store.settings.exams || {}).filter(([, x]) => x && x.date >= today()).sort((a, b) => a[1].date.localeCompare(b[1].date));
-  sheet(`<h2 class="h">Prüfung</h2><label class="f">Fach<input id="x-s" maxlength="40" autocomplete="off" value="${esc(exF.subj || '')}" placeholder="Mathe"></label><label class="f">Datum<input id="x-d" type="date" value="${exF.date || ''}"></label>${B('xsave', 'Speichern', '', '', 'slim')}${L.length ? `<h3 class="h wkh" style="margin-top:26px">Kommende</h3>${L.map(([id, x]) => `<div class="row"><span class="h o" style="font-size:27px;width:66px">${dm(x.date)}</span><span><b>${esc(x.subj)}</b><span class="mut sm">${D[P.dow(x.date)]}, noch ${P.diff(today(), x.date)} Tage</span></span><button class="sq" data-a="xdel" data-id="${id}" aria-label="Löschen">${ic('x')}</button></div>`).join('')}` : ''}`);
+  sheet(`<h2 class="h">Prüfung</h2><label class="f">Fach<input id="x-s" maxlength="40" autocomplete="off" value="${esc(exF.subj || '')}" placeholder="Mathe"></label>${P.subjects().length ? `<div class="kinds" style="margin:0 0 12px">${P.subjects().filter(x => x !== 'Sport').map(x => `<button data-a="subj" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>` : ''}<label class="f">Datum<input id="x-d" type="date" value="${exF.date || ''}"></label>${B('xsave', 'Speichern', '', '', 'slim')}${L.length ? `<h3 class="h wkh" style="margin-top:26px">Kommende</h3>${L.map(([id, x]) => `<div class="row"><span class="h o" style="font-size:27px;width:66px">${dm(x.date)}</span><span><b>${esc(x.subj)}</b><span class="mut sm">${D[P.dow(x.date)]}, noch ${P.diff(today(), x.date)} Tage</span></span><button class="sq" data-a="xdel" data-id="${id}" aria-label="Löschen">${ic('x')}</button></div>`).join('')}` : ''}`);
 }
 function examPlan(id) {
   const x = store.settings.exams[id], L = P.learnDays(x.date, store, today()), v = P.add(x.date, -1), g = v >= P.START && v >= today() && P.day(v, store).gym, names = L.map(d => DS[P.dow(d)] + ' ' + dm(d)).join(', ');
@@ -197,11 +197,21 @@ function bedCard() {
 
 const exRows = it => it.map(x => { const o = lastSets(x.id); return `<button class="row" data-a="tech" data-ex="${x.id}"><span class="h o" style="font-size:26px;width:96px">${x.sets} × ${rng(x)}</span><span><b>${EX[x.id].n}</b><span class="mut sm">${o ? 'Zuletzt ' + setTxt(x.id, o[o.length - 1]) : EX[x.id].m}</span></span>${ic('r')}</button>`; }).join('');
 
+/* ---------- Stundenplan ---------- */
+const qSeg = date => P.hasQ() ? `<div class="qs"><span>Diese Woche ist</span><div class="seg">${[1, 2].map(v => `<button class="h ${P.qOf(date, store.settings) === v ? 'on' : ''}" data-a="setq" data-m="${P.monday(date)}" data-v="${v}">Q${v}</button>`).join('')}</div></div>` : '';
+const lesRows = d => P.lessons(d, store).map(x => { const m = P.mins(hm()), now = d.date === today() && m >= P.mins(x.a) && m < P.mins(x.b); return `<div class="les ${x.gap ? 'gap' : ''} ${now ? 'now' : ''}"><time class="h">${x.a}</time><span><b>${esc(x.n)}</b><span class="mut sm">bis ${x.b}${x.r ? ' · ' + esc(x.r) : ''}${x.q ? ' · ' + x.q : ''}${x.n === 'Freistunde' ? ' · gut zum Lernen' : ''}</span></span>${now ? '<span class="slab">Jetzt</span>' : ''}</div>`; }).join('');
+function lesCard() { // nächste Stunde auf „Heute“
+  const t = today(); if (t < P.START) return ''; const d = P.day(t, store), L = P.lessons(d, store); if (!L.length) return ''; const m = P.mins(hm()), c = L.find(x => m >= P.mins(x.a) && m < P.mins(x.b)), n = L.find(x => P.mins(x.a) > m && !x.gap); if (!n && !c) return '';
+  if (m < P.mins(L[0].a) - 120) return ''; const show = c && !c.gap && (!n || P.mins(c.b) - m > 10) ? c : n || c, now = show === c;
+  return cardBtn('open', `data-date="${t}"`, 'study', esc(show.n), now ? `Bis ${show.b}${show.r ? ' · ' + esc(show.r) : ''}${n ? '. Danach ' + esc(n.n) : ''}` : `Um ${show.a}${show.r ? ' · ' + esc(show.r) : ''}`);
+}
+
 /* ---------- Tagesansicht ---------- */
 let dv = null; const dayv = document.createElement('div'); dayv.id = 'dayv'; dayv.hidden = true; dayv.tabIndex = -1; dayv.setAttribute('role', 'dialog'); dayv.setAttribute('aria-label', 'Tagesansicht'); $('#wo').before(dayv);
 function dayItems(d) {
   const L = [{ t: P.sleep(P.add(d.date, -1), store).wake, b: 'Aufstehen', s: '' }], bed = P.sleep(d.date, store);
   for (const e of events(d)) if (!d.match || !e.b.startsWith('Match: ')) L.push(e);
+  const S0 = P.lessons(d, store)[0]; if (S0) L.push({ t: S0.a, b: 'Schule', s: 'Erste Stunde: ' + S0.n });
   if (d.match) P.matchday(d.match, store.settings).forEach((x, i) => L.push({ ...x, i, k: x.b === 'Anpfiff' }));
   const T = L.filter(x => /^\d/.test(x.t)).sort((a, b) => a.t.localeCompare(b.t));
   return [...T, ...L.filter(x => !/^\d/.test(x.t)), { t: bed.bed, b: 'Ins Bett', s: hrs(bed.hours) + ' Schlaf', z: bed.bedM }];
@@ -222,6 +232,7 @@ function drawDay(enter) {
   <h2 class="h">Ablauf</h2><ol class="ral">${L.map((e, i) => { const p = past || (dv === t && at(e) !== null && at(e) <= m), on = e.i !== undefined && md[d.match.id + '_' + e.i], chk = e.i !== undefined && !e.k, tag = chk ? 'button' : 'div'; return `<li style="--i:${i}" class="${p ? 'past' : ''} ${e === nx ? 'now' : ''} ${e.k ? 'key' : ''}"><${tag} class="rl" ${chk ? `data-a="mdc" data-id="${esc(d.match.id)}" data-i="${e.i}" aria-pressed="${!!on}"` : ''}><time class="h">${e.t}</time><i></i><span><b>${esc(e.b)}</b>${e.s ? `<span class="mut sm">${esc(e.s)}</span>` : ''}</span>${chk ? `<span class="box ${on ? 'on' : ''}">${ic('check')}</span>` : ''}</${tag}></li>`; }).join('')}</ol>
   ${d.match ? mdSet(d.match) + (played().some(x => x.id === d.match.id) ? `<h2 class="h">Dein Match</h2>${mRow(d.match)}` : '') : ''}
   ${g ? `<h2 class="h">${g.items.length} Übungen</h2><p class="mut">${g.min} Min. Tippe für die Technik.</p>${exRows(g.items)}` : ''}
+  ${P.lessons(d, store).length ? `<h2 class="h">Stundenplan</h2>${qSeg(dv)}${lesRows(d)}` : ''}
   ${!g && !d.match && !d.ball ? `<h2 class="h">Gut für heute</h2>${REC.map(x => `<div class="row"><b>${x}</b></div>`).join('').replace(/<b>/g, '<span><b>').replace(/<\/b>/g, '</b></span>')}` : ''}
   ${past ? '' : `<div class="acts2"><button class="mini" data-a="edit" data-date="${dv}">Tag ändern</button><button class="mini" data-a="status" data-date="${dv}">Wie geht’s dir?</button></div>`}</div>`;
   dayv.classList.toggle('enter', !!enter); dayv.scrollTop = enter ? 0 : y;
@@ -267,7 +278,7 @@ const V = {
     const html = `<div class="hero ${lit ? '' : 'lit'}">${pre || (g && !G[g.kind].soft && !done) ? `<div class="hall">${hallSvg}</div><div class="beam"></div><div class="bulb"></div><img class="ath" src="img/hero.webp" alt="Athlet mit Basketball im Flutlicht">` : `<img class="cov" src="img/${done ? 'bowl' : g ? gymPic(g.kind, t) : scene(d)}.webp" alt="">`}<div class="fade"></div>${embers(9)}
       ${musBtn()}<div class="hd in"><div><b class="h">${D[P.dow(t)]}</b><span class="mut">${dm(t)}</span></div></div>
       <div class="hx"><h1 class="h t in" style="--i:1;${fs(title)}">${title}</h1><div class="meta in" style="--i:2">${meta}</div>${btn ? `<div class="in" style="--i:3;margin-top:18px">${btn}</div>` : ''}</div></div>
-      <div id="bedc">${bedCard()}</div>
+      <div id="bedc">${bedCard()}</div><div id="lesc">${lesCard()}</div>
       ${dueMatch() ? cardBtn('diary', `data-id="${esc(dueMatch().id)}"`, 'match', 'Wie war das Match?', 'Gegen ' + esc(dueMatch().opp) + '. Erzähl kurz', 'hot') : ''}
       ${revMon() ? cardBtn('review', `data-m="${revMon()}"`, 'bolt', 'Deine Woche', 'Rückblick und was als Nächstes kommt', 'hot') : ''}
       ${tmM ? cardBtn('open', `data-date="${tmM.date}"`, 'match', 'Morgen ist Match', `${P.matchday(tmM, store.settings)[2].b} um ${P.matchday(tmM, store.settings)[2].t}. Ablauf ansehen`) : ''}
@@ -295,7 +306,7 @@ const V = {
       ${ex ? sw('extra', '4. Gym-Tag', 'Nur wenn du fit bist: Gym B auf Mi und Do geteilt', (s.extra || {})[wkMon]) : ''}
       ${wkMon > P.START || !w.hol ? sw('holT', 'Schulfrei', 'Ferien oder Feiertage in dieser Woche', (s.hol || {})[wkMon]) : ''}
       ${wkMon <= P.monday(today()) ? `<button class="row" data-a="review" data-m="${wkMon}"><span class="o" style="font-size:30px;display:flex">${ic('bolt')}</span><span><b>Rückblick</b><span class="mut sm">Wie die Woche lief</span></span>${ic('r')}</button>` : ''}
-      <button class="row" data-a="exam"><span class="o" style="font-size:30px;display:flex">${ic('study')}</span><span><b>Prüfungen</b><span class="mut sm">Eintragen und Lerntage planen</span></span>${ic('r')}</button>
+      ${P.hasQ() ? qSeg(wkMon) : ''}<button class="row" data-a="exam"><span class="o" style="font-size:30px;display:flex">${ic('study')}</span><span><b>Prüfungen</b><span class="mut sm">Eintragen und Lerntage planen</span></span>${ic('r')}</button>
       <button class="row" data-a="match"><span class="o" style="font-size:28px;display:flex">${ic('match')}</span><span><b>Matches</b><span class="mut sm">Eintragen, ändern, löschen</span></span>${ic('r')}</button>
       ${trip ? `<div class="row" style="display:block"><b>${esc(P.trip.name)} ${dm(P.trip.from)} bis ${dm(P.trip.to)}</b><p class="mut sm" style="margin:2px 0 12px">Danach bis ${dm(P.trip.until)} nur einmal leicht Gym B</p><div class="seg" style="--n:3">${[['', 'Offen'], ['ja', 'Ja'], ['nein', 'Nein']].map(([v, n]) => `<button class="h ${(s.trip || '') === v ? 'on' : ''}" data-a="trip" data-v="${v}">${n}</button>`).join('')}</div></div>` : ''}</div>`;
   },
@@ -318,6 +329,10 @@ const V = {
     <h2 class="h sec">Sicherung</h2><div class="pad"><p class="mut" style="margin-bottom:14px"><span id="cloud">${cloudText()}</span>. ${WEB ? 'Sichere ab und zu alles, zum Beispiel vor einem Handywechsel.' : 'Hier nimmst du Plan und Trainings in die installierte App mit.'}</p>${B('backup', 'Sichern oder laden', '', '', 'sec slim')}</div>`;
   },
 };
+const lateDays = () => { // Tage mit späterem Schulbeginn, manche nur in Q1 oder Q2
+  const c = P.sleepCfg(store.settings), m = '2027-01-25', F = [1, 2].map(q => [0, 1, 2, 3, 4].map(i => { const x = P.lessons({ i, date: P.add(m, i), school: '23:00' }, { settings: { q: { [m]: q } } })[0]; return x ? P.mins(x.a) : null; })), A = F.flat().filter(x => x !== null), f = Math.min(...A);
+  return D.slice(0, 5).map((n, i) => { const L = F.map(x => x[i] !== null && x[i] - f >= 30); return c['w' + i] || !(L[0] || L[1]) ? null : L[0] && L[1] ? n : `${n} (${L[0] ? 'Q1' : 'Q2'})`; }).filter(Boolean);
+};
 V.schlaf = () => {
   const t = night(), z = P.sleep(t, store), c = P.sleepCfg(store.settings), o = store.settings.sleepLog || {}, ln = o[today()], nights = Array.from({ length: 7 }, (_, i) => P.sleep(P.add(t, i), store));
   const X = m => Math.max(0, Math.min(100, (m - 1200) / 9.6)); // 20:00 bis 12:00
@@ -325,8 +340,9 @@ V.schlaf = () => {
   ${z.why.length || !z.ok ? `<div class="pad">${z.why.map(x => `<p class="wy">${esc(x)}</p>`).join('')}${z.ok ? '' : `<button class="tipp" style="margin:14px 0 0;width:100%" data-a="short8" data-date="${t}"><b>Das sind weniger als 8 Stunden.</b> Vorschläge ansehen</button>`}</div>` : ''}
   <div class="pad" style="margin-top:18px">${B('night', 'Diese Nacht ändern', `data-date="${t}"`, '', 'sec slim')}</div>
   <h2 class="h sec">Nächste 7 Nächte</h2><div class="pad nights"><div class="ax"><span>20:00</span><span>0:00</span><span>4:00</span><span>8:00</span><span>12:00</span></div>${nights.map((n, i) => `<button class="nt in" style="--i:${i}" data-a="night" data-date="${n.date}"><span class="h">${DS[P.dow(n.date)]}</span><span class="tr"><i class="${n.ok ? '' : 'lo'}" style="left:${X(n.bedM)}%;width:${X(n.wakeM) - X(n.bedM)}%"><b>${n.bed}</b><b>${n.wake}</b></i></span><span class="h ${n.ok ? '' : 'o'}">${hrs(n.hours)}</span></button>`).join('')}</div>
+  ${lateDays().length && !c.auto ? `<div class="pad"><button class="tipp" style="margin:18px 0 0;width:100%" data-a="wauto"><b>${lateDays().join(' und ')} fängst du später an.</b> Tippe, dann darfst du an solchen Tagen länger schlafen</button></div>` : ''}
   <h2 class="h sec">Letzte Nacht</h2><div class="pad"><div class="stp ln"><div class="v"><span class="h big2">${ln ? hrs(ln) : '–'}</span><small>${ln ? 'geschlafen' : 'Wie lange hast du geschlafen?'}</small></div><button data-a="slog" data-s="-0.5" aria-label="Weniger">${ic('minus')}</button><button data-a="slog" data-s="0.5" aria-label="Mehr">${ic('plus')}</button></div></div>
-  <h2 class="h sec">Dein Schlafziel</h2><div class="pad"><div class="seg" style="--n:3">${[8, 8.5, 9].map(g => `<button class="h ${c.goal === g ? 'on' : ''}" data-a="goal" data-v="${g}">${num(g)} Std.</button>`).join('')}</div><h3 class="h wkh">Aufstehen</h3><div class="two">${[0, 1, 2, 3, 4].map(i => `<label class="f">${D[i]}<input id="s-w${i}" type="time" value="${c['w' + i] || c.school}"></label>`).join('')}<label class="f">Wenn frei ist<input id="s-free" type="time" value="${c.free}"></label></div><p class="mut sm">Gilt immer, bis du es änderst. Einzelne Nächte änderst du oben.</p></div>`;
+  <h2 class="h sec">Dein Schlafziel</h2><div class="pad"><div class="seg" style="--n:3">${[8, 8.5, 9].map(g => `<button class="h ${c.goal === g ? 'on' : ''}" data-a="goal" data-v="${g}">${num(g)} Std.</button>`).join('')}</div><h3 class="h wkh">Aufstehen</h3><div class="two">${[0, 1, 2, 3, 4].map(i => `<label class="f">${D[i]}<input id="s-w${i}" type="time" value="${c['w' + i] || P.clock(P.wakeFor({ i, date: P.add(P.monday(today() < P.START ? P.START : today()), i), school: '23:00' }, store))}"></label>`).join('')}<label class="f">Wenn frei ist<input id="s-free" type="time" value="${c.free}"></label></div><p class="mut sm">Gilt immer, bis du es änderst. Einzelne Nächte änderst du oben.</p></div>`;
 };
 const hrs = h => { const m = Math.round(h * 60); return Math.floor(m / 60) + ':' + pad(m % 60) + ' h'; };
 const lastNight = t => (store.settings.sleepLog || {})[t];
@@ -693,6 +709,7 @@ const act = {
   dsave: () => { const txt = $('#dy-t').value.trim(), x = P.matchText(txt), m = P.matches(store).find(y => y.id === mdId); if (mdRes !== null) x.res = mdRes; if (!txt && x.res === null) return toast('Schreib kurz, wie es war.'); setS('diary', mdId, { txt, ...x, date: m.date, opp: m.opp }); close(); refresh(); win(x.res === 1 ? 'Sieg!' : 'Gespeichert'); },
   open: e => openDay(e.dataset.date, e.closest('.dc') || e), dclose: () => closeDay(), dstep: e => openDay(P.add(dv, +e.dataset.d)), mdc: e => { const k = e.dataset.id + '_' + e.dataset.i; setS('md', k, !(store.settings.md || {})[k]); reMd(e); }, trv: e => { const m = P.matches(store).find(x => x.id === e.dataset.id), v = Math.max(0, Math.min(240, P.way(m, store.settings) + +e.dataset.s)); if (P.atHome(m)) setS('travel', null, v); else setS('trv', m.id, v); reMd(e); }, mloc: e => { $('#m-loc').value = e.dataset.v; locRead(); },
   review: e => { const m = e.dataset.m; setS('rev', m, true); refresh(); review(m); }, exam: () => examSheet(),
+  subj: e => { $('#x-s').value = e.dataset.v; document.querySelectorAll('[data-a=subj]').forEach(b => b.classList.toggle('on', b === e)); }, setq: e => { setS('q', e.dataset.m, +e.dataset.v); refresh(); toast('Gespeichert. Ab jetzt wechselt es jede Woche.'); }, wauto: e => { setS('sleep', 'auto', true); refresh(); win('Länger<br>schlafen'); },
   xsave: () => { const subj = $('#x-s').value.trim() || 'Prüfung', date = $('#x-d').value; if (!date) return toast('Wann ist die Prüfung?'); if (date < today()) return toast('Das Datum ist schon vorbei.'); const id = 'e' + Date.now().toString(36); setS('exams', id, { subj, date }); refresh(); examPlan(id); },
   xdel: e => { const x = store.settings.exams[e.dataset.id]; let s = { ...store.settings, exams: { ...store.settings.exams, [e.dataset.id]: null } }; for (const [k, v] of Object.entries(s.day || {})) if (v && v.learn === x.subj + ' lernen') s = P.patchDay(s, k, { learn: null }); save('settings', s); refresh(); examSheet(); toast('Prüfung gelöscht.'); },
   xplan: e => { const { id, how } = e.dataset, x = store.settings.exams[id]; let s = store.settings; if (how !== 'n') for (const k of P.learnDays(x.date, store, today())) s = P.patchDay(s, k, { learn: x.subj + ' lernen' }); if (how === 'b') s = setT(s, P.add(x.date, -1), 'short'); close(); if (how !== 'n') apply(s, 'Lerntage sind eingetragen.'); win(how === 'n' ? 'Gemerkt' : 'Lernplan steht'); },
@@ -749,7 +766,7 @@ if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
 connect();
 if (WEB && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 document.addEventListener('input', e => { if (e.target.id === 'dy-t') dyRead(); if (e.target.id === 'm-loc') locRead(); });
-setInterval(() => { const q = $('#dayv .dvn'); if (q && dv && !document.hidden) { const d = P.day(dv, store); q.textContent = dayNext(d, dayItems(d)).replace(/&#(\d+);/g, (_, c) => String.fromCharCode(c)); } const b = $('#bedc'); if (b && !document.hidden) { const h = bedCard(); if (b.innerHTML.slice(0, 400) !== h.slice(0, 400) || !h) b.innerHTML = h; } }, 30000);
+setInterval(() => { const q = $('#dayv .dvn'); if (q && dv && !document.hidden) { const d = P.day(dv, store); q.textContent = dayNext(d, dayItems(d)).replace(/&#(\d+);/g, (_, c) => String.fromCharCode(c)); } const lc = $('#lesc'); if (lc && !document.hidden) { const h = lesCard(); if (lc.dataset.h !== h) { lc.innerHTML = h; lc.dataset.h = h; } } const b = $('#bedc'); if (b && !document.hidden) { const h = bedCard(); if (b.innerHTML.slice(0, 400) !== h.slice(0, 400) || !h) b.innerHTML = h; } }, 30000);
 /* Plus und Minus gedrückt halten zählt schnell weiter */
 let hp, hr; const hstop2 = () => { clearTimeout(hp); clearInterval(hr); };
 document.addEventListener('pointerdown', e => { const b = e.target.closest('[data-a=step],[data-a=slog]'); hstop2(); if (!b || b.dataset.a !== 'step') return; hp = setTimeout(() => { hr = setInterval(() => { if (!b.isConnected) return hstop2(); bump(b); tick('soft'); }, 110); }, 420); });

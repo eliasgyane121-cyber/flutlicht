@@ -224,3 +224,6 @@ label.f textarea{display:block;width:100%;margin-top:5px;border:0;border-radius:
 .enter .ral .rl{animation:dvu .45s var(--out) both;animation-delay:calc(.2s + var(--i)*45ms)}.enter .ral li::before{animation:dvl .3s linear both;animation-delay:calc(.2s + var(--i)*45ms)}
 @keyframes dvz{from{transform:scale(1.14)}}@keyframes dvu{from{opacity:0;transform:translate3d(0,22px,0)}}@keyframes dvl{from{transform:scaleY(0)}}
 .dc{cursor:pointer;transition:scale .15s}.dc:active{scale:.985}
+/* Stundenplan */
+.les{display:grid;grid-template-columns:66px 1fr auto;gap:14px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}.les time{font-size:25px}.les b{display:block;font-size:18px;line-height:1.2}.les.gap{opacity:.6}.les.now{opacity:1}.les.now time,.les.now b{color:var(--o)}.les .slab{font-size:17px;padding:6px 12px;margin-right:4px}
+.qs{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--line)}.qs>span{flex:1;font-weight:650}.qs .seg{width:150px;margin:0}

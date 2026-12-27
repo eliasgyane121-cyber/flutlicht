@@ -94,9 +94,9 @@
       else {
         const wed = !!days[2].match;
         G_(1, test ? (wed ? 'TB' : 'TA') : (wed ? 'B' : 'A'), '18:00');
-        if (!wed) G_(3, test ? 'TB' : 'B', '16:00');
+        if (!wed) G_(3, test ? 'TB' : 'B', C.slots[3]);
         if (!test && !wkd) G_(6, 'C', '11:00');
-        if (canExtra(mon, store) && (s.extra || {})[mon]) { G_(2, 'B1', '16:15'); G_(3, 'B2', '16:00'); }
+        if (canExtra(mon, store) && (s.extra || {})[mon]) { G_(2, 'B1', '16:15'); G_(3, 'B2', C.slots[3]); }
       }
       if (test) days[6].learn = 'Lernen';
     }
@@ -109,7 +109,7 @@
           d.gym = null; d.pause = s.trip === 'ja' ? C.trip.name : 'Gym-Pause';
           if (s.trip === 'ja') { d.school = d.ball = d.learn = null; }
         } else if (between(d.date, C.trip.to, C.trip.until)) d.gym = null;
-        if (d.date === C.trip.light && !d.match) { G_(d.i, 'B', '16:00'); d.gym.light = true; }
+        if (d.date === C.trip.light && !d.match) { G_(d.i, 'B', slot(d.date, false)); d.gym.light = true; }
       }
     }
     days.forEach(d => { if (d.match) { d.ball = null; d.gym = null; } });
@@ -196,11 +196,33 @@
     });
   }
 
+  /* ---------- Stundenplan ---------- */
+  // Woche Q1 oder Q2: einmal gewählt, danach abwechselnd
+  function qOf(date, s) {
+    const m = monday(date), Q = (s || {}).q || {}, K = Object.keys(Q).filter(k => Q[k]).sort(); if (!K.length) return 0;
+    const k = K.filter(x => x <= m).pop() || K[0]; return Math.abs(Math.round(diff(k, m) / 7)) % 2 ? 3 - Q[k] : Q[k];
+  }
+  function lessons(d, store) { // Stunden eines Tages, mit Lücken
+    const L = (C.tt || [])[d.i]; if (!L || !d.school) return []; const q = qOf(d.date, store.settings), X = [];
+    for (const [a, b, n, r, w] of L) {
+      if (w && q && w !== q) continue; if (mins(a) >= mins(d.school)) continue;
+      const p = X[X.length - 1]; if (p && p.a === a) { p.n += ' oder ' + n; p.r = ''; p.q = ''; continue; }
+      if (p && mins(a) - mins(p.b) > 30) X.push({ a: p.b, b: a, n: mins(p.b) < 780 && mins(a) > 780 ? (mins(a) - mins(p.b) > 80 ? 'Lange Mittagspause' : 'Mittagspause') : 'Freistunde', gap: true });
+      X.push({ a, b, n, r: r || '', q: w && !q ? 'nur Q' + w : '' });
+    }
+    return X;
+  }
+  const hasQ = () => (C.tt || []).some(L => L.some(x => x[4])), subjects = () => [...new Set((C.tt || []).flat().map(x => x[2]))];
+  // Startet die Schule später, darf der Wecker später gehen. Bei unklarer Woche zählt der frühe Beginn
+  function wakeFor(d, store) {
+    const s = store.settings || {}, c = sleepCfg(s), own = c['w' + d.i]; if (own || !c.auto || !C.tt) return mins(own || c.school);
+    const L = lessons(d, store)[0], f = Math.min(...C.tt.flat().map(x => mins(x[0]))); return mins(c.school) + (L ? Math.max(0, Math.floor((mins(L.a) - f) / 5) * 5) : 0);
+  }
   /* ---------- Schlaf ---------- */
   const sleepCfg = s => ({ goal: 8.5, school: '06:30', free: '08:00', ...((s || {}).sleep || {}) });
   function sleep(date, store) {
     const s = store.settings || {}, c = sleepCfg(s), next = add(date, 1), d = day(date, store), n = day(next, store), o = (s.day || {})[date] || {}, on = (s.day || {})[next] || {}, why = [];
-    let wake = mins(n.school ? c['w' + dow(next)] || c.school : c.free);
+    let wake = n.school ? wakeFor(n, store) : mins(c.free);
     if (!n.school) { const f = [n.match && Math.min(mins(n.match.time) - 210, mins(matchday(n.match, s)[0].t) - 45), n.gym && mins(n.gym.time) - 90, n.ball && mins(n.ball[0]) - 120].filter(x => x !== null && x !== undefined && x !== false); if (f.length && Math.min(...f) < wake) { wake = Math.max(300, Math.min(...f)); why.push(n.match ? 'Morgen ist Match, steh rechtzeitig auf.' : 'Morgen startest du früh.'); } }
     if (on.wake) wake = mins(on.wake);
     const want = wake + 1440 - c.goal * 60; let early = 0, cause = '';
@@ -291,5 +313,5 @@
     return null;
   }
 
-  root.Plan = { EX, G, load, tripWeek, get trip() { return C.trip; }, START, END5, LAST, add, dow, monday, diff, matches, items, week, day, canExtra, targets, move, warnings, advise, parseText, sleep, sleepCfg, patchDay, bare, slot, mins, clock, ballEnd, matchday, isHome, atHome, way, learnDays, matchText, get cfg() { return C; } };
+  root.Plan = { EX, G, load, tripWeek, get trip() { return C.trip; }, START, END5, LAST, add, dow, monday, diff, matches, items, week, day, canExtra, targets, move, warnings, advise, parseText, sleep, sleepCfg, patchDay, bare, slot, mins, clock, ballEnd, qOf, lessons, hasQ, subjects, wakeFor, matchday, isHome, atHome, way, learnDays, matchText, get cfg() { return C; } };
 })(typeof window === 'undefined' ? module.exports : window);
