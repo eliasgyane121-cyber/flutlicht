@@ -240,8 +240,8 @@
 
   // Matchday: alles rückwärts vom Anpfiff gerechnet
   function matchday(m, travel = 30) {
-    const s = mins(m.time), go = s - 60 - travel, pack = go - 20, eat = Math.min(s - 180, pack - 30);
-    return [[eat, eat < 630 ? 'Gut frühstücken' : 'Essen', 'Nudeln, Reis oder Brot, dazu viel trinken'], [pack, 'Tasche packen', 'Schuhe, Trikot, Socken, Flasche, Handtuch'], [go, 'Losfahren', travel + ' Min. Weg'], [s - 45, 'Aufwärmen', 'Locker laufen, dehnen, Würfe'], [s, 'Anpfiff', 'Gegen ' + m.opp], [s + 105, 'Runterkommen', 'Trinken, essen, locker dehnen']].map(([t, b, x]) => ({ t: clock(t), b, s: x }));
+    const s = mins(m.time), go = s - 75 - travel, pack = go - 20, eat = Math.min(s - 180, pack - 30);
+    return [[eat, eat < 630 ? 'Gut frühstücken' : 'Essen', 'Nudeln, Reis oder Brot, dazu viel trinken'], [pack, 'Tasche packen', 'Schuhe, Trikot, Socken, Flasche, Handtuch'], [go, 'Losfahren', travel + ' Min. Weg, dann umziehen'], [s - 60, 'Aufwärmen', 'Mit dem Team, 1 Stunde vor Anpfiff'], [s, 'Anpfiff', 'Gegen ' + m.opp], [s + 105, 'Runterkommen', 'Trinken, essen, locker dehnen']].map(([t, b, x]) => ({ t: clock(t), b, s: x }));
   }
   // Beste Lerntage vor einer Prüfung: lieber ohne Match und Basketball
   function learnDays(date, store, today) {
