@@ -185,3 +185,4 @@ textarea{display:block;width:100%;margin-top:5px;border:0;border-radius:12px;bac
 [data-a]:not(.row):not(.nt){transition:transform .22s var(--out),background-color .2s}[data-a]:not(:disabled):active{transform:scale(.96);transition-duration:.06s}.row:active,.nt:active{opacity:.7}
 @keyframes slide{from{opacity:.2;transform:translate3d(calc(var(--dir,1)*36px),0,0)}}#view.slide{animation:slide .34s var(--out)}
 @media(max-width:374px){.stat button{padding:8px 8px;gap:8px;font-size:15px}.stat .ic{font-size:23px}}
+.wkh{font-size:27px;margin:8px 0 12px}

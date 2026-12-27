@@ -199,7 +199,7 @@
   const sleepCfg = s => ({ goal: 8.5, school: '06:30', free: '08:00', ...((s || {}).sleep || {}) });
   function sleep(date, store) {
     const s = store.settings || {}, c = sleepCfg(s), next = add(date, 1), d = day(date, store), n = day(next, store), o = (s.day || {})[date] || {}, on = (s.day || {})[next] || {}, why = [];
-    let wake = mins(n.school ? c.school : c.free);
+    let wake = mins(n.school ? c['w' + dow(next)] || c.school : c.free);
     if (!n.school) { const f = [n.match && mins(n.match.time) - 210, n.gym && mins(n.gym.time) - 90, n.ball && mins(n.ball[0]) - 120].filter(x => x !== null && x !== undefined && x !== false); if (f.length && Math.min(...f) < wake) { wake = Math.max(300, Math.min(...f)); why.push(n.match ? 'Morgen ist Match, steh rechtzeitig auf.' : 'Morgen startest du früh.'); } }
     if (on.wake) wake = mins(on.wake);
     const want = wake + 1440 - c.goal * 60; let early = 0, cause = '';
