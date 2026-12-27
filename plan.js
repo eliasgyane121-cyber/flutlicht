@@ -27,6 +27,15 @@
     trizeps: { n: 'Trizeps Pushdown', s: 'Kabelzug', img: 'trizeps', mi: 'trizeps', t: 'kg', step: 2.5, rest: 60, m: 'Trizeps', tips: ['Ellbogen am Körper', 'Nur Unterarm bewegen', 'Unten kurz anspannen', 'Kontrolliert hochlassen'] },
     latzug: { n: 'Latzug', s: 'Maschine', img: 'latzug', mi: 'latzug', t: 'kg', step: 2.5, rest: 90, m: 'Rücken', tips: ['Aufrechter Oberkörper', 'Stange zur oberen Brust', 'Schulterblätter nach unten', 'Kontrolliert hochlassen'] },
     brustpresse: { n: 'Brustpresse', s: 'Maschine', img: 'brustpresse', mi: 'brustpresse', t: 'kg', step: 2.5, rest: 90, m: 'Brust', tips: ['Rücken am Polster', 'Griffe auf Brusthöhe', 'Kontrolliert nach vorne', 'Langsam zurück'] },
+    huefte: { n: 'Hüftbeuger dehnen', s: 'pro Seite', bg: 'stretch', t: 'time', nr: 1, rest: 10, m: 'Hüfte', tips: ['Ein Knie am Boden', 'Becken nach vorne schieben', 'Ruhig weiteratmen', 'Kein Schmerz, nur Zug'] },
+    rueckseite: { n: 'Beinrückseite dehnen', s: 'pro Seite', bg: 'stretch', t: 'time', nr: 1, rest: 10, m: 'Beinrückseite', tips: ['Bein lang ausstrecken', 'Aus der Hüfte vorbeugen', 'Rücken bleibt lang', 'Nicht wippen'] },
+    katze: { n: 'Katze und Kuh', s: 'langsam wechseln', bg: 'roller', t: 'body', rest: 10, m: 'Rücken', tips: ['Vierfüßlerstand', 'Rücken rund machen', 'Dann sanft durchhängen', 'Mit dem Atem bewegen'] },
+    sprung: { n: 'Knie zur Wand', s: 'pro Seite', bg: 'roller', t: 'body', rest: 10, m: 'Sprunggelenk', tips: ['Fuß nah an die Wand', 'Knie nach vorne schieben', 'Ferse bleibt am Boden', 'Langsam zurück'] },
+    brust: { n: 'Brust öffnen', s: 'am Türrahmen', bg: 'stretch', t: 'time', nr: 1, rest: 10, m: 'Brust, Schultern', tips: ['Unterarm an den Rahmen', 'Schritt nach vorne', 'Schulter bleibt tief', 'Ruhig atmen'] },
+    kniebeuge: { n: 'Kniebeugen', s: 'ohne Gewicht', bg: 'floor', t: 'body', rest: 45, m: 'Oberschenkel, Po', tips: ['Füße schulterbreit', 'Brust hoch', 'Knie nach außen', 'Kontrolliert runter'] },
+    liegestuetz: { n: 'Liegestütze', s: 'auch auf den Knien', bg: 'floor', t: 'body', rest: 45, m: 'Brust, Trizeps', tips: ['Körper bleibt gerade', 'Ellbogen schräg nach hinten', 'Langsam runter', 'Sauber hochdrücken'] },
+    bruecke: { n: 'Glute Bridge', s: 'auf dem Rücken', bg: 'roller', t: 'body', rest: 45, m: 'Po, Beinrückseite', tips: ['Füße nah am Po', 'Hüfte ganz strecken', 'Oben kurz halten', 'Langsam ablassen'] },
+    seitstuetz: { n: 'Seitstütz', s: 'pro Seite', bg: 'floor', t: 'time', nr: 1, rest: 30, m: 'Seitlicher Rumpf', tips: ['Ellbogen unter der Schulter', 'Hüfte bleibt oben', 'Körper in einer Linie', 'Ruhig atmen'] },
   };
   const G = {
     A: { look: 'A', n: 'Gym A', t: 'Beine', min: 60, warm: ['5 Min. locker Rad oder Laufband', 'Hüfte mobil machen', 'Knie locker beugen', 'Sprunggelenk kreisen'], ex: [['box', 3, 4], ['goblet', 3, 10], ['bulgarian', 2, 8], ['hipthrust', 3, 10], ['waden', 2, 12], ['beinbeuger', 3, 10], ['plank', 2, 30, 45], ['beinpresse', 3, 10]] },
@@ -37,6 +46,9 @@
     TA: { look: 'A', n: 'Testwoche', t: 'Beine kurz', min: 30, pick: ['goblet', 'bulgarian', 'beinbeuger'], of: 'A' },
     TB: { look: 'B', n: 'Testwoche', t: 'Ober\u00adkörper kurz', min: 25, pick: ['kurzhantel', 'rudern'], of: 'B' },
   };
+  G.M = { look: 'M', soft: 1, n: 'Mobility', t: 'Mobility', min: 15, warm: ['Kurz locker bewegen', 'Matte bereitlegen', 'Ruhig atmen'], ex: [['huefte', 2, 30], ['rueckseite', 2, 30], ['katze', 2, 10], ['sprung', 2, 10], ['brust', 2, 30]] };
+  G.H = { look: 'H', soft: 1, n: 'Zuhause', t: 'Leicht zuhause', min: 20, warm: ['2 Min. auf der Stelle gehen', 'Hüfte und Schultern kreisen'], ex: [['kniebeuge', 2, 12], ['liegestuetz', 2, 8], ['bruecke', 2, 12], ['plank', 2, 30], ['seitstuetz', 2, 20]] };
+  const SHORT = { A: ['goblet', 'bulgarian', 'hipthrust'], B: ['kurzhantel', 'rudern', 'schulter'], C: ['latzug', 'beinpresse', 'brustpresse'] };
   for (const g of Object.values(G)) if (g.of) { g.warm = G[g.of].warm; g.ex = g.pick.map(id => G[g.of].ex.find(e => e[0] === id)); }
 
   // Persönliche Zeiten stehen nicht im Code, sie kommen über load() dazu
@@ -51,7 +63,7 @@
   }
 
   function items(kind, date, o = {}) {
-    return G[kind].ex.filter(e => !(e[0] === 'box' && (o.noBox || o.tired))).map(([id, sets, lo, hi]) => {
+    return G[kind].ex.filter(e => !(e[0] === 'box' && (o.noBox || o.tired || o.short)) && !(o.short && SHORT[kind] && !SHORT[kind].includes(e[0]))).map(([id, sets, lo, hi]) => {
       if (G[kind].look === 'A' && id !== 'box' && date <= '2027-01-10') sets = Math.min(sets, 2);
       if (o.light) sets = Math.min(sets, 2);
       if (o.tired) sets = Math.max(1, sets - 1);
@@ -109,6 +121,16 @@
       const t = days.find(x => x.date === to);
       if (t && !t.gym && !t.match && !t.pause) { t.gym = { ...d.gym, time: slot(t.date, hol), moved: true }; d.gym = null; }
     }
+    // Eigene Änderungen gewinnen immer
+    for (const d of days) {
+      if ((s.hol || {})[mon]) d.school = null;
+      const o = (s.day || {})[d.date]; if (!o) continue;
+      if ('gym' in o) d.gym = o.gym ? { ...o.gym, from: d.date, own: true } : null;
+      if ('ball' in o) d.ball = o.ball;
+      if ('school' in o) d.school = o.school;
+      if (o.study) d.study = o.study;
+      d.act = o.act || null; d.status = o.st || null; d.note = o.note || '';
+    }
     return finish();
 
     function finish() {
@@ -116,12 +138,12 @@
         const mode = (s.tired || {})[d.date];
         if (d.gym) {
           const g = d.gym;
-          if ((s.times || {})[d.date]) g.time = s.times[d.date];
-          g.noBox = mdays.length > 0; g.tired = mode === 'light';
-          g.items = items(g.kind, d.date, g); g.min = G[g.kind].min;
+          if ((s.times || {})[d.date] && !g.own) g.time = s.times[d.date];
+          g.noBox = mdays.length > 0; g.tired = mode === 'light'; g.short = mode === 'short';
+          g.items = items(g.kind, d.date, g); g.min = g.short ? 30 : G[g.kind].min;
           if (mode === 'rest') { d.skipped = g; d.gym = null; }
         }
-        d.free = !d.gym && !d.ball && !d.match;
+        d.free = (!d.gym || !!G[d.gym.kind].soft) && !d.ball && !d.match;
       }
       return { mon, days, test, matches: mdays.map(d => d.match), hol, nr: diff(START, mon) / 7 + 1 };
     }
@@ -137,19 +159,107 @@
 
   const day = (date, store) => week(monday(date), store).days[dow(date)];
 
-  // Mögliche Zieltage für einen Gym-Tag (from = ursprünglicher Tag)
-  function targets(cur, store, today) {
-    const w = week(monday(cur), store), src = w.days[dow(cur)]; if (!src.gym) return [];
-    const from = src.gym.from, wkd = w.days[5].match || w.days[6].match;
-    return w.days.filter(d => {
-      if (d.date === cur || d.date < today || d.gym || d.match || d.pause || d.skipped) return false;
-      if (wkd && d.i > 4) return false;
-      const next = day(add(d.date, 1), store);
-      if (next.match && G[src.gym.kind].look !== 'B') return false;
-      const s = JSON.parse(JSON.stringify(store.settings || {})); s.moves = { ...s.moves, [from]: d.date === from ? null : d.date };
-      return week(w.mon, { ...store, settings: s }).days.some(x => x.free);
-    }).map(d => ({ date: d.date, best: !d.ball && !d.learn, ball: d.ball, time: slot(d.date, w.hol) }));
+  /* ---------- Zeiten ---------- */
+  const mins = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+  const clock = m => { m = ((Math.round(m) % 1440) + 1440) % 1440; return pad(Math.floor(m / 60)) + ':' + pad(m % 60); };
+  const ballEnd = b => b[1] ? mins(b[1]) : mins(b[0]) + 90;
+
+  // Hinweise zu einem Tag. Sie verbieten nichts, die Entscheidung bleibt beim Nutzer
+  function warnings(date, store) {
+    const w = week(monday(date), store), d = w.days[dow(date)], out = [], g = d.gym; if (!g) return out;
+    const a = mins(g.time), e = a + g.min, soft = G[g.kind].soft;
+    if (d.school && a < mins(d.school)) out.push('Gym beginnt vor Schulschluss (' + d.school + ')');
+    if (d.ball && a < ballEnd(d.ball) && e > mins(d.ball[0])) out.push('Gym überschneidet sich mit Basketball (' + d.ball[0] + ')');
+    if (soft) return out;
+    if (d.match) out.push('Am Matchtag besser kein Gym');
+    else if (G[g.kind].look !== 'B' && day(add(date, 1), store).match) out.push('Morgen ist Match, deine Beine brauchen Ruhe');
+    if (!w.days.some(x => x.free)) out.push('Diese Woche bleibt kein freier Tag');
+    return out;
   }
 
-  root.Plan = { EX, G, load, tripWeek, get trip() { return C.trip; }, START, END5, LAST, add, dow, monday, diff, matches, items, week, day, canExtra, targets };
+  // Tag gezielt ändern, ohne andere Einstellungen zu verlieren
+  const patchDay = (s, date, o) => ({ ...s, day: { ...s.day, [date]: { ...(s.day || {})[date], ...o } } });
+  const bare = g => ({ kind: g.kind, time: g.time, ...(g.light ? { light: true } : {}) });
+  function move(store, from, to) {
+    const a = day(from, store).gym, b = day(to, store), hol = d => !d.school; if (!a || from === to) return store.settings || {};
+    let s = patchDay(store.settings || {}, to, { gym: { ...bare(a), time: hol(b) ? '11:00' : slot(to, false) }, act: null });
+    s = patchDay(s, from, { gym: b.gym ? { ...bare(b.gym), time: a.time } : null });
+    return { ...s, tired: { ...s.tired, [from]: null, [to]: null } };
+  }
+  function targets(from, store, today) {
+    const m0 = monday(from), list = []; let d = today > m0 ? today : m0; if (d < START) d = START;
+    for (const end = add(from, 7); d <= end; d = add(d, 1)) if (d !== from) list.push(d);
+    return list.map(date => {
+      const x = day(date, store), s = { ...store, settings: move(store, from, date) }, warn = warnings(date, s);
+      return { date, swap: x.gym ? x.gym.kind : null, ball: x.ball, match: x.match, pause: x.pause, time: day(date, s).gym ? day(date, s).gym.time : null, warn, best: !x.gym && !x.match && !x.ball && !x.pause && !x.learn && !warn.length };
+    });
+  }
+
+  /* ---------- Schlaf ---------- */
+  const sleepCfg = s => ({ goal: 8.5, school: '06:30', free: '08:00', ...((s || {}).sleep || {}) });
+  function sleep(date, store) {
+    const s = store.settings || {}, c = sleepCfg(s), next = add(date, 1), d = day(date, store), n = day(next, store), o = (s.day || {})[date] || {}, on = (s.day || {})[next] || {}, why = [];
+    let wake = mins(n.school ? c.school : c.free);
+    if (!n.school) { const f = [n.match && mins(n.match.time) - 210, n.gym && mins(n.gym.time) - 90, n.ball && mins(n.ball[0]) - 120].filter(x => x !== null && x !== undefined && x !== false); if (f.length && Math.min(...f) < wake) { wake = Math.max(300, Math.min(...f)); why.push(n.match ? 'Morgen ist Match, steh rechtzeitig auf.' : 'Morgen startest du früh.'); } }
+    if (on.wake) wake = mins(on.wake);
+    const want = wake + 1440 - c.goal * 60; let early = 0, cause = '';
+    const late = (m, t) => { if (m > early) { early = m; cause = t; } };
+    if (d.gym) late(mins(d.gym.time) + d.gym.min + 75, 'Gym bis ' + clock(mins(d.gym.time) + d.gym.min) + ', danach essen und runterkommen.');
+    if (d.ball) late(ballEnd(d.ball) + 75, 'Basketball bis ' + clock(ballEnd(d.ball)) + ', danach essen und runterkommen.');
+    if (d.match) late(mins(d.match.time) + 210, 'Nach dem Match brauchst du Zeit zum Runterkommen.');
+    if (d.study) late((mins(d.study) < 300 ? 1440 : 0) + mins(d.study) + 30, 'Lernen bis ' + d.study + ', danach 30 Min. abschalten.');
+    let bed = Math.max(want, early); if (early > want) why.unshift(cause);
+    if (o.bed) { bed = mins(o.bed); if (bed < 900) bed += 1440; }
+    const h = (wake + 1440 - bed) / 60;
+    return { date, bed: clock(bed), wake: clock(wake), bedM: bed, wakeM: wake + 1440, hours: Math.round(h * 100) / 100, ok: h >= 8, why, own: !!(o.bed || on.wake), next: n };
+  }
+
+  /* ---------- Vorschläge je nach Tagesstatus ---------- */
+  function advise(date, st, store, today, x = {}) {
+    const d = day(date, store), g = d.gym && !G[d.gym.kind].soft ? d.gym : null, out = [], A = (id, t, s, o) => out.push({ id, t, s, ...o });
+    const T = g ? targets(date, store, today) : [], to = T.find(t => t.best && t.date > date) || T.find(t => t.best) || T.find(t => !t.swap && !t.match && !t.pause && !t.warn.length && t.date > date);
+    const light = () => A('light', 'Leichter trainieren', 'Ein Satz weniger pro Übung, keine Box Jumps'), short = () => g && SHORT[g.kind] && A('short', 'Kurz trainieren', 'Nur 3 Hauptübungen, etwa 30 Min.');
+    const mv = () => to && A('move', 'Verschieben', 'move', { to: to.date, time: to.time, ball: to.ball }), rec = () => A('recovery', 'Recovery-Tag', g ? 'Kein Gym, dafür Spaziergang, Rolle und Schlaf' : 'Spaziergang, Rolle und früher schlafen'), mob = () => A('M', 'Mobility', '15 Min. dehnen und locker bewegen'), off = () => g && A('off', 'Gym auslassen', 'Der Rest vom Tag bleibt wie geplant');
+    if (st === 'tired') { if (g) light(); rec(); mv(); if (!g) mob(); }
+    if (st === 'study') { if (g) { short(); mv(); off(); } }
+    if (st === 'match' && g) { off(); mv(); }
+    if (st === 'ball' && g) { if (G[g.kind].look !== 'B') light(); mv(); off(); }
+    if (st === 'recover') { rec(); mob(); mv(); }
+    if (st === 'fit' && !g && canExtra(monday(date), store) && !(store.settings.extra || {})[monday(date)] && date <= add(monday(date), 2)) A('extra', '4. Gym-Tag', 'Gym B auf Mi und Do geteilt, nur diese Woche');
+    if (st === 'notime') { mv(); short(); off(); }
+    if (st === 'home') { A('H', 'Leicht zuhause', '20 Min. ohne Geräte'); mob(); }
+    if (st === 'sore') {
+      const L = g && G[g.kind].look, hit = g && (L === 'C' || (x.area === 'arme' && L === 'B') || (x.area === 'beine' && L === 'A') || x.area === 'ruecken');
+      if (x.area === 'schmerz') { A('pause', 'Pause machen', 'Kein Gym, kein Basketball. Sag Eltern und Trainer Bescheid'); mv(); }
+      else if (x.area) { if (g && !hit) light(); rec(); mv(); if (x.area !== 'ruecken') mob(); }
+    }
+    if (out[0]) out[0].best = true;
+    return out;
+  }
+
+  /* ---------- Freitext: erkennt typische Sätze, komplett auf dem Handy ---------- */
+  function parseText(txt, today) {
+    const t = ' ' + txt.toLowerCase().replace(/[!?,;]/g, ' ') + ' ', W = ['montag', 'dienstag', 'mittwoch', 'donnerstag', 'freitag', 'samstag', 'sonntag'], has = r => r.test(t), base = today < START ? START : today;
+    const dayAt = [...t.matchAll(/(auf |von )?(?:am |den )?(übermorgen|morgen|heute|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag)/g)].map(m => { const w = m[2]; let d = w === 'heute' ? today : w === 'morgen' ? add(today, 1) : w === 'übermorgen' ? add(today, 2) : null; if (!d) { d = base; while (dow(d) !== W.indexOf(w)) d = add(d, 1); } return { d: d < START ? START : d, auf: m[1] === 'auf ' }; });
+    const times = [...t.matchAll(/(?:^|[^\d])([01]?\d|2[0-4])(?:[:.]([0-5]\d)(?!\d|\.)(?:\s*uhr)?|\s*uhr(?:\s*([0-5]\d))?)/g)].map(m => pad(+m[1] % 24) + ':' + (m[2] || m[3] || '00'));
+    if (!times.length) { const m = t.match(/(?:um|bis|ab)\s+([01]?\d|2[0-4])\s/); if (m) times.push(pad(+m[1] % 24) + ':00'); }
+    const to = dayAt.find(x => x.auf), src = dayAt.find(x => !x.auf), date = src ? src.d : base, time = times[0], no = has(/fällt .*aus|fällt aus|ausgefallen|abgesagt|entfällt|\bkein(e|en)?\b|gestrichen/), R = (type, o) => ({ type, date, time, ...o });
+    if (has(/schmerz|tut .*weh|verletz|muskelkater|cooked|beschwerd/)) return R('status', { st: 'sore', area: has(/schmerz|weh|verletz/) ? null : has(/arm|brust|schulter|bizeps|trizeps/) ? 'arme' : has(/bein|wade|knie|oberschenkel/) ? 'beine' : null });
+    if (has(/keine zeit|schaff.* nicht|stress/)) return R('status', { st: 'notime' });
+    if (has(/aufsteh|aufwach|wecker/) && time) return R('wake', src ? {} : { date: add(base, 1) });
+    if (has(/schlafen|ins bett/) && time) return R('bed');
+    if (has(/schulfrei|keine schule/)) return R('school', { time: null });
+    if (has(/schule|unterricht/) && time) return R('school');
+    if (has(/lern|test|prüfung|schularbeit|hausübung|hausaufgabe/)) return R('study');
+    if (has(/match|spiel /) && !no) return R('match');
+    if (has(/\bgym\b|krafttraining/)) { if (to) return R('move', { to: to.d }); if (no) return R('gymoff'); if (time) return R('gym'); }
+    if (has(/basketball|training|bball/)) { if (no) return R('balloff'); if (time) return R('ball', { end: times[1] || null }); }
+    if (has(/müde|kaputt|erschöpft|fertig/)) return R('status', { st: 'tired' });
+    if (has(/zuhause|zu hause|daheim/)) return R('status', { st: 'home' });
+    if (has(/erhol|pause|recovery|chillen/)) return R('status', { st: 'recover' });
+    if (has(/\bfit\b|topfit|motiviert/)) return R('status', { st: 'fit' });
+    return null;
+  }
+
+  root.Plan = { EX, G, load, tripWeek, get trip() { return C.trip; }, START, END5, LAST, add, dow, monday, diff, matches, items, week, day, canExtra, targets, move, warnings, advise, parseText, sleep, sleepCfg, patchDay, bare, slot, mins, clock, ballEnd, get cfg() { return C; } };
 })(typeof window === 'undefined' ? module.exports : window);
