@@ -101,7 +101,7 @@
       if (test) days[6].learn = 'Lernen';
     }
 
-    days.forEach(d => { d.exam = C.days[d.date] || null; });
+    days.forEach(d => { d.exam = [C.days[d.date], ...Object.values(s.exams || {}).filter(x => x && x.date === d.date).map(x => x.subj)].filter(Boolean).join(', ') || null; });
     // Reise: 'ja' = weg, 'nein' = normaler Plan, offen = Gym-Pause eingeplant
     if (C.trip && s.trip !== 'nein') {
       for (const d of days) {
@@ -129,6 +129,7 @@
       if ('ball' in o) d.ball = o.ball;
       if ('school' in o) d.school = o.school;
       if (o.study) d.study = o.study;
+      if (o.learn) d.learn = o.learn;
       d.act = o.act || null; d.status = o.st || null; d.note = o.note || '';
     }
     return finish();
@@ -237,13 +238,34 @@
     return out;
   }
 
+  // Matchday: alles rückwärts vom Anpfiff gerechnet
+  function matchday(m, travel = 30) {
+    const s = mins(m.time), go = s - 60 - travel, pack = go - 20, eat = Math.min(s - 180, pack - 30);
+    return [[eat, eat < 630 ? 'Gut frühstücken' : 'Essen', 'Nudeln, Reis oder Brot, dazu viel trinken'], [pack, 'Tasche packen', 'Schuhe, Trikot, Socken, Flasche, Handtuch'], [go, 'Losfahren', travel + ' Min. Weg'], [s - 45, 'Aufwärmen', 'Locker laufen, dehnen, Würfe'], [s, 'Anpfiff', 'Gegen ' + m.opp], [s + 105, 'Runterkommen', 'Trinken, essen, locker dehnen']].map(([t, b, x]) => ({ t: clock(t), b, s: x }));
+  }
+  // Beste Lerntage vor einer Prüfung: lieber ohne Match und Basketball
+  function learnDays(date, store, today) {
+    const L = []; for (let i = 1; i < 6; i++) { const d = add(date, -i); if (d >= today && d >= START) { const x = day(d, store); L.push({ d, v: (x.match ? 10 : 0) + (x.ball ? 2 : 0) + (x.gym ? 1 : 0) + i * .8 }); } }
+    return L.sort((a, b) => a.v - b.v).slice(0, 3).map(x => x.d).sort();
+  }
+  // Match in einem Satz: Ergebnis, Spielstand und Punkte herauslesen
+  function matchText(txt) {
+    const N = ['null', 'ein', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn', 'elf', 'zwölf'], t = txt.toLowerCase(), sc = t.match(/(\d{2,3})\s*(?::|-|zu)\s*(\d{2,3})/), p = t.match(/(\d{1,2}|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf|zwölf)\s*(punkte?|pkt)/);
+    const lost = /verloren|niederlage|(nicht|nix) gewonnen/.test(t), won = !lost && /gewonnen|sieg|gewinn/.test(t);
+    return { res: won ? 1 : lost ? 0 : null, score: sc ? sc[1] + ':' + sc[2] : null, pts: p ? (N.indexOf(p[1]) > 0 ? N.indexOf(p[1]) : +p[1]) : null };
+  }
+
   /* ---------- Freitext: erkennt typische Sätze, komplett auf dem Handy ---------- */
   function parseText(txt, today) {
     const t = ' ' + txt.toLowerCase().replace(/[!?,;]/g, ' ') + ' ', W = ['montag', 'dienstag', 'mittwoch', 'donnerstag', 'freitag', 'samstag', 'sonntag'], has = r => r.test(t), base = today < START ? START : today;
     const dayAt = [...t.matchAll(/(auf |von )?(?:am |den )?(übermorgen|morgen|heute|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag)/g)].map(m => { const w = m[2]; let d = w === 'heute' ? today : w === 'morgen' ? add(today, 1) : w === 'übermorgen' ? add(today, 2) : null; if (!d) { d = base; while (dow(d) !== W.indexOf(w)) d = add(d, 1); } return { d: d < START ? START : d, auf: m[1] === 'auf ' }; });
     const times = [...t.matchAll(/(?:^|[^\d])([01]?\d|2[0-4])(?:[:.]([0-5]\d)(?!\d|\.)(?:\s*uhr)?|\s*uhr(?:\s*([0-5]\d))?)/g)].map(m => pad(+m[1] % 24) + ':' + (m[2] || m[3] || '00'));
     if (!times.length) { const m = t.match(/(?:um|bis|ab)\s+([01]?\d|2[0-4])\s/); if (m) times.push(pad(+m[1] % 24) + ':00'); }
-    const to = dayAt.find(x => x.auf), src = dayAt.find(x => !x.auf), date = src ? src.d : base, time = times[0], no = has(/fällt .*aus|fällt aus|ausgefallen|abgesagt|entfällt|\bkein(e|en)?\b|gestrichen/), R = (type, o) => ({ type, date, time, ...o });
+    const MO = ['jän|jan', 'feb', 'mär', 'apr', 'mai', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dez'], dn = t.match(/(\d{1,2})\.\s?(1[0-2]|0?[1-9])\.(?!\d)/), dw = t.match(/(\d{1,2})\.\s?(jän|jan|feb|mär|apr|mai|jun|jul|aug|sep|okt|nov|dez)/); let dm = null;
+    if (dn || dw) { const M = dn ? +dn[2] : MO.findIndex(x => x.split('|').includes(dw[2])) + 1, T = +(dn || dw)[1]; if (T > 0 && T < 32) { dm = today.slice(0, 4) + '-' + pad(M) + '-' + pad(T); if (dm < today) dm = (+today.slice(0, 4) + 1) + dm.slice(4); } }
+    const to = dayAt.find(x => x.auf), src = dayAt.find(x => !x.auf) || (dm ? { d: dm } : null), date = src ? src.d : base, time = times[0], no = has(/fällt .*aus|fällt aus|ausgefallen|abgesagt|entfällt|\bkein(e|en)?\b|gestrichen/), R = (type, o) => ({ type, date, time, ...(dm ? { dm: true } : {}), ...o });
+    if (has(/gewonnen|verloren|\d\s*(punkte|pkt)/)) return R('diary');
+    if (has(/test(?!woche)|prüfung|schularbeit|klausur/) && !has(/lern/) && src && date > today) { const f = t.match(/mathe\w*|deutsch|englisch|physik|chemie|bio\w*|geschichte|geo\w*|franz\w*|latein|spanisch|italienisch|info\w*|religion|musik|wirtschaft|rechnungswesen/); return R('exam', { subj: f ? f[0][0].toUpperCase() + f[0].slice(1) : '' }); }
     const kind = has(/\bgym a\b|\bbeine?(training)?\b|leg ?day/) ? 'A' : has(/\bgym b\b|oberkörper|\barme\b|\bbrust\b/) ? 'B' : has(/\bgym c\b|ganzkörper/) ? 'C' : has(/mobility|dehnen/) ? 'M' : null;
     const sh = t.match(/(halbe|eine|1|2|zwei|\d\d)\s*(stunden?|std|min\w*)?\s*(später|früher|nach hinten|nach vorne)/), gymW = has(/\bgym\b|krafttraining|workout/) || kind;
     if (sh && !time) { const n = sh[1] === 'halbe' ? 30 : /min/.test(sh[2] || '') ? +sh[1] || 0 : (sh[1] === 'zwei' || sh[1] === '2' ? 2 : +sh[1] > 9 ? +sh[1] / 60 : 1) * 60; if (n) return R('shift', { what: gymW ? 'gym' : 'ball', min: /früher|vorne/.test(sh[3]) ? -n : n }); }
@@ -266,5 +288,5 @@
     return null;
   }
 
-  root.Plan = { EX, G, load, tripWeek, get trip() { return C.trip; }, START, END5, LAST, add, dow, monday, diff, matches, items, week, day, canExtra, targets, move, warnings, advise, parseText, sleep, sleepCfg, patchDay, bare, slot, mins, clock, ballEnd, get cfg() { return C; } };
+  root.Plan = { EX, G, load, tripWeek, get trip() { return C.trip; }, START, END5, LAST, add, dow, monday, diff, matches, items, week, day, canExtra, targets, move, warnings, advise, parseText, sleep, sleepCfg, patchDay, bare, slot, mins, clock, ballEnd, matchday, learnDays, matchText, get cfg() { return C; } };
 })(typeof window === 'undefined' ? module.exports : window);
