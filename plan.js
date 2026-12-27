@@ -239,10 +239,12 @@
   }
 
   // Matchday: alles rückwärts vom Anpfiff gerechnet
-  const isHome = m => /heim|home/i.test(m.loc || 'heim');
+  // Heim und Wien: selbst zur Halle. Außerhalb: Treffpunkt und gemeinsam hin
+  const atHome = m => /heim|home/i.test(m.loc || 'heim'), isHome = m => atHome(m) || (/wien|vienna/i.test(m.loc) && !/au(ß|ss)erhalb/i.test(m.loc));
+  const way = (m, s) => (!atHome(m) ? (s.trv || {})[m.id] : null) ?? s.travel ?? 30;
   function matchday(m, s = {}) {
-    const t0 = mins(m.time), home = isHome(m), tr = s.travel ?? 30, own = (s.meet || {})[m.id], go = home ? t0 - 60 - tr : own ? mins(own) : t0 - 120;
-    return [[go - 60, go < 690 ? 'Gut frühstücken' : 'Essen', 'Nudeln, Reis oder Brot, dazu viel trinken'], [go - 20, 'Tasche packen', 'Schuhe, Trikot, Socken, Flasche, Handtuch'], home ? [go, 'Losfahren', tr + ' Min. Weg'] : [go, 'Treffpunkt', own ? 'Gemeinsam mit dem Team hinfahren' : 'Geschätzt, stell die Zeit unten ein'], [t0 - 60, 'In der Halle sein', 'Umziehen und mit dem Team aufwärmen'], [t0, 'Anpfiff', 'Gegen ' + m.opp], [t0 + 105, 'Runterkommen', 'Trinken, essen, locker dehnen']].map(([t, b, x]) => ({ t: clock(t), b, s: x }));
+    const t0 = mins(m.time), home = isHome(m), tr = way(m, s), own = (s.meet || {})[m.id], go = home ? t0 - 60 - tr : own ? mins(own) : t0 - 120;
+    return [[go - 60, go < 690 ? 'Gut frühstücken' : 'Essen', 'Nudeln, Reis oder Brot, dazu viel trinken'], [go - 20, 'Tasche packen', 'Schuhe, Trikot, Socken, Flasche, Handtuch'], home ? [go, 'Losfahren', tr + ' Min. Weg'] : [go, 'Treffpunkt', own ? 'Gemeinsam mit dem Team hinfahren' : 'Geschätzt, stell die Zeit unten ein'], [t0 - 60, home && !atHome(m) ? 'Treffpunkt in der Halle' : 'In der Halle sein', 'Umziehen und mit dem Team aufwärmen'], [t0, 'Anpfiff', 'Gegen ' + m.opp], [t0 + 105, 'Runterkommen', 'Trinken, essen, locker dehnen']].map(([t, b, x]) => ({ t: clock(t), b, s: x }));
   }
   // Beste Lerntage vor einer Prüfung: lieber ohne Match und Basketball
   function learnDays(date, store, today) {
@@ -289,5 +291,5 @@
     return null;
   }
 
-  root.Plan = { EX, G, load, tripWeek, get trip() { return C.trip; }, START, END5, LAST, add, dow, monday, diff, matches, items, week, day, canExtra, targets, move, warnings, advise, parseText, sleep, sleepCfg, patchDay, bare, slot, mins, clock, ballEnd, matchday, isHome, learnDays, matchText, get cfg() { return C; } };
+  root.Plan = { EX, G, load, tripWeek, get trip() { return C.trip; }, START, END5, LAST, add, dow, monday, diff, matches, items, week, day, canExtra, targets, move, warnings, advise, parseText, sleep, sleepCfg, patchDay, bare, slot, mins, clock, ballEnd, matchday, isHome, atHome, way, learnDays, matchText, get cfg() { return C; } };
 })(typeof window === 'undefined' ? module.exports : window);
