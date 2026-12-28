@@ -259,7 +259,9 @@
     const T = g ? targets(date, store, today) : [], to = T.find(t => t.best && t.date > date) || T.find(t => t.best) || T.find(t => !t.swap && !t.match && !t.pause && !t.warn.length && t.date > date);
     const light = () => A('light', 'Leichter trainieren', 'Ein Satz weniger pro Übung, keine Box Jumps'), short = () => g && SHORT[g.kind] && A('short', 'Kurz trainieren', 'Nur 3 Hauptübungen, etwa 30 Min.');
     const mv = () => to && A('move', 'Verschieben', 'move', { to: to.date, time: to.time, ball: to.ball }), rec = () => A('recovery', 'Recovery-Tag', g ? 'Kein Gym, dafür Spaziergang, Rolle und Schlaf' : 'Spaziergang, Rolle und früher schlafen'), mob = () => A('M', 'Mobility', '20 Min. Hüfte und Beine locker machen'), off = () => g && A('off', 'Gym auslassen', 'Der Rest vom Tag bleibt wie geplant');
-    if (st === 'tired') { if (g) light(); rec(); mv(); if (!g) mob(); }
+    // Heute nur dehnen, das geplante Gym rückt auf einen freien Tag
+    const free = T.filter(t => !t.swap && !t.match && !t.pause && t.date > date), tm = free.find(t => t.best) || free.find(t => !t.warn.length), mm = () => { if (!g) return mob(); if (tm) A('mm', 'Heute nur Mobility', 'mm', { to: tm.date, time: tm.time }); A('M', tm ? 'Mobility ohne Nachholen' : 'Heute nur Mobility', G[g.kind].n + ' fällt diese Woche aus'); };
+    if (st === 'tired') { if (x.mob) mm(); if (g) light(); if (g && !x.mob) mm(); rec(); mv(); if (!g && !x.mob) mob(); }
     if (st === 'study') { if (g) { short(); mv(); off(); } }
     if (st === 'match' && g) { off(); mv(); }
     if (st === 'ball' && g) { if (G[g.kind].look !== 'B') light(); mv(); off(); }
@@ -270,7 +272,7 @@
     if (st === 'sore') {
       const L = g && G[g.kind].look, hit = g && (L === 'C' || (x.area === 'arme' && L === 'B') || (x.area === 'beine' && L === 'A') || x.area === 'ruecken');
       if (x.area === 'schmerz' || x.area === 'krank') { A('pause', 'Pause machen', 'Kein Gym, kein Basketball. Sag Eltern und Trainer Bescheid'); mv(); }
-      else if (x.area) { if (g && !hit) light(); rec(); mv(); if (x.area !== 'ruecken') mob(); }
+      else if (x.area) { if (x.mob) mm(); if (g && !hit) light(); rec(); mv(); if (x.area !== 'ruecken' && !x.mob) mob(); }
     }
     if (out[0]) out[0].best = true;
     return out;
@@ -307,11 +309,13 @@
     const to = dayAt.find(x => x.auf), src = dayAt.find(x => !x.auf) || (dm ? { d: dm } : null), date = src ? src.d : base, time = times[0], no = has(/fällt .*aus|fällt aus|ausgefallen|abgesagt|entfällt|\bkein(e|en)?\b|gestrichen/), R = (type, o) => ({ type, date, time, ...(dm ? { dm: true } : {}), ...o });
     if (has(/gewonnen|verloren|\d\s*(punkte|pkt)/)) return R('diary');
     if (has(/test(?!woche)|prüfung|schularbeit|klausur/) && !has(/lern/) && src && date > today) { const f = t.match(/mathe\w*|deutsch|englisch|physik|chemie|bio\w*|geschichte|geo\w*|franz\w*|latein|spanisch|italienisch|info\w*|religion|musik|wirtschaft|rechnungswesen/); return R('exam', { subj: f ? f[0][0].toUpperCase() + f[0].slice(1) : '' }); }
-    const kind = has(/\bgym a\b|\bbeine?(training)?\b|leg ?day/) ? 'A' : has(/\bgym b\b|oberkörper|\barme\b|\bbrust\b/) ? 'B' : has(/\bgym c\b|ganzkörper/) ? 'C' : has(/mobility|dehnen/) ? 'M' : null;
+    const mob = has(/mobili|dehn|stretch/), tr = has(/müde|kaputt|erschöpft|platt|schwere? beine|beine .*schwer/), kind = mob ? 'M' : has(/\bgym a\b|\bbeine?(training)?\b|leg ?day/) ? 'A' : has(/\bgym b\b|oberkörper|\barme\b|\bbrust\b/) ? 'B' : has(/\bgym c\b|ganzkörper/) ? 'C' : null;
     const sh = t.match(/(halbe|eine|1|2|zwei|\d\d)\s*(stunden?|std|min\w*)?\s*(später|früher|nach hinten|nach vorne)/), gymW = has(/\bgym\b|krafttraining|workout/) || kind;
     if (sh && !time) { const n = sh[1] === 'halbe' ? 30 : /min/.test(sh[2] || '') ? +sh[1] || 0 : (sh[1] === 'zwei' || sh[1] === '2' ? 2 : +sh[1] > 9 ? +sh[1] / 60 : 1) * 60; if (n) return R('shift', { what: gymW ? 'gym' : 'ball', min: /früher|vorne/.test(sh[3]) ? -n : n }); }
+    const past = has(/morgen/) ? {} : { date: base }; // „müde vom Donnerstag“ meint heute
     if (has(/krank|erkältet|fieber/)) return R('status', { st: 'sore', area: 'krank' });
-    if (has(/schmerz|\btu(t|n) .*weh|verletz|muskelkater|cooked|beschwerd/)) return R('status', { st: 'sore', area: has(/schmerz|weh|verletz/) ? null : has(/arm|brust|schulter|bizeps|trizeps/) ? 'arme' : has(/bein|wade|knie|oberschenkel/) ? 'beine' : null });
+    if (has(/schmerz|\btu(t|n) .*weh|verletz|muskelkater|cooked|beschwerd/)) return R('status', { st: 'sore', mob, ...past, area: has(/schmerz|weh|verletz/) ? null : has(/\barme?\b/) && has(/\bbeine?\b/) ? 'ruecken' : has(/arm|brust|schulter|bizeps|trizeps/) ? 'arme' : has(/bein|wade|knie|oberschenkel/) ? 'beine' : null });
+    if (tr && !time && !to && (mob || !gymW || !no)) return R('status', { st: 'tired', mob, ...past });
     if (has(/keine zeit|schaff.* nicht|stress/)) return R('status', { st: 'notime' });
     if (has(/aufsteh|aufwach|wecker/) && time) return R('wake', src ? {} : { date: add(base, 1) });
     if (has(/schlafen|ins bett/) && time) return R('bed');
@@ -320,7 +324,7 @@
     if (has(/lern|test|prüfung|schularbeit|hausübung|hausaufgabe/)) return R('study');
     if (has(/match|spiel /) && !no) return R('match');
     if (has(/\bgym\b|krafttraining/)) { if (to) return R('move', { to: to.d }); if (no) return R('gymoff'); if (time) return R('gym', { kind }); return R('spont', { kind }); }
-    if (kind && !no && !to && has(/trainier|machen|training|mach |lust|will /)) return time ? R('gym', { kind }) : R('spont', { kind });
+    if (kind && !no && !to && (mob || has(/trainier|machen|training|mach |lust|will /))) return time ? R('gym', { kind }) : R('spont', { kind });
     if (has(/basketball|training|bball/)) { if (no) return R('balloff'); if (time && !times[1] && has(/(bis|länger)/) && !has(/\bum\b|\bab\b/)) return R('ballend', { end: time }); if (time) return R('ball', { end: times[1] || null }); }
     if (has(/müde|kaputt|erschöpft|fertig/)) return R('status', { st: 'tired' });
     if (has(/zuhause|zu hause|daheim/)) return R('status', { st: 'home' });
