@@ -274,7 +274,7 @@ const V = {
     else if (d.ball) { title = 'Basketball'; meta = `<span class="h clock o">${d.ball[0]}</span><span>${d.ball[1] ? 'bis ' + d.ball[1] : 'Heute kein Gym'}</span>`; }
     else if (d.act === 'recovery') { title = 'Recovery'; meta = '<span>Heute lädst du auf.</span>'; }
     else { title = esc(d.pause || 'Frei'); meta = d.learn ? `<span>${esc(d.learn)}</span>` : '<span>Erholung macht dich stärker.</span>'; }
-    const tmM = hm() >= '15:00' && P.matches(store).find(m => m.date === P.add(t, 1)), run = runLog(), any = B('spont', g && !done ? 'Anderes Training' : 'Spontan trainieren', '', g && !done ? '' : 'play', 'sec slim');
+    const tmM = hm() >= '15:00' && P.matches(store).find(m => m.date === P.add(t, 1)), run = runLog(), any = (g && !done) || run ? `<div class="two hb">${B('spont', 'Anderes', '', '', 'sec slim')}${B('rmgym', 'Entfernen', '', '', 'sec slim')}</div>` : B('spont', 'Spontan trainieren', '', 'play', 'sec slim');
     if (run) btn = B('start', G[run.kind].t + ' weiter', `data-kind="${run.kind}"`, 'play') + (btn ? '<div style="height:12px"></div>' + btn.replace('slab btn ', 'slab btn sec slim ') : '');
     const show = pre ? P.day(P.START, store) : d, m = P.matches(store).find(m => m.date + m.time >= t + hm()), test = (store.settings.test || {})[P.monday(t)], tired = (store.settings.tired || {})[t];
     let nx = null; if (!g && !d.match) for (let i = 1; i < 21 && !nx; i++) { const x = P.day(P.add(t, i), store); if (x.gym) nx = x; }
@@ -282,12 +282,13 @@ const V = {
     const html = `<div class="hero ${lit ? '' : 'lit'}">${pre || (g && !G[g.kind].soft && !done) ? `<div class="hall">${hallSvg}</div><div class="beam"></div><div class="bulb"></div><img class="ath" src="img/hero.webp" alt="Athlet mit Basketball im Flutlicht">` : `<img class="cov" src="img/${done ? 'k-abend' : g ? gymPic(g.kind, t) : scene(d)}.webp" alt="">`}<div class="fade"></div>${embers(9)}
       ${musBtn()}<div class="hd in"><div><b class="h">${D[P.dow(t)]}</b><span class="mut">${dm(t)}</span></div></div>
       <div class="hx"><h1 class="h t in" style="--i:1;${fs(title)}">${title}</h1><div class="meta in" style="--i:2">${meta}</div>${btn ? `<div class="in" style="--i:3;margin-top:18px">${btn}</div>` : ''}</div></div>
+      ${(g && !done) || run ? `<div class="pad in" style="--i:3;margin-top:14px">${any}</div>` : ''}
       <div id="bedc">${bedCard()}</div><div id="lesc">${lesCard()}</div>
       ${dueMatch() ? cardBtn('diary', `data-id="${esc(dueMatch().id)}"`, 'match', 'Wie war das Match?', 'Gegen ' + esc(dueMatch().opp) + '. Erzähl kurz', 'hot') : ''}
       ${revMon() ? cardBtn('review', `data-m="${revMon()}"`, 'bolt', 'Deine Woche', 'Rückblick und was als Nächstes kommt', 'hot') : ''}
       ${!pre && new Date().getHours() >= 5 && !lastNight(t) ? cardBtn('slp', `data-date="${t}"`, 'schlaf', 'Wie lange geschlafen?', 'Kurz eintragen, ich merke es mir') : ''}
       ${tmM ? cardBtn('open', `data-date="${tmM.date}"`, 'match', 'Morgen ist Match', `${P.matchday(tmM, store.settings)[2].b} um ${P.matchday(tmM, store.settings)[2].t}. Ablauf ansehen`) : ''}
-      ${d.match ? '' : `<div class="pad in" style="--i:3;margin-top:14px">${any}</div>`}
+      ${d.match || (g && !done) || run ? '' : `<div class="pad in" style="--i:3;margin-top:14px">${any}</div>`}
       <button class="mood in" data-a="status" data-date="${pre ? P.START : t}" style="--i:3"><span class="o">${ic(d.status ? STAT[d.status][1] : 'bolt')}</span><span><b class="h">${d.status ? STAT[d.status][0] : 'Wie geht’s dir?'}</b><span class="mut sm">${d.note ? esc(d.note) : 'Status wählen oder Planänderung schreiben'}</span></span>${ic('r')}</button>
       ${!pre && !done && g && !G[g.kind].soft && lastNight(t) && lastNight(t) < 7 && !tired ? `<button class="tipp in" data-a="advice" data-st="tired" data-date="${t}"><b>${hrs(lastNight(t))} geschlafen.</b> Willst du heute leichter trainieren?</button>` : ''}
       ${pre ? '' : `<div id="eatc">${eatCard()}</div>`}
@@ -528,12 +529,21 @@ function nextOf(kind) { const t = today(); for (let i = 1; i < 8; i++) { const x
 // Ein Weg für alles: egal wo du startest, der Plan passt sich an
 // Trägt alles von selbst ein: leere Versuche verschwinden, liegen gebliebene Trainings werden abgeschlossen
 const lastAt = l => Math.max(0, ...Object.values(l.ex || {}).flat().filter(Boolean).map(x => x.at || 0));
+// Spontanes Training merkt sich, was vorher im Plan stand. Ohne fertigen Satz kommt der alte Plan zurück
+const G2 = ['gym', 'act'];
+function spontDiff(a, b, id) { const d = {}; for (const [k, v] of Object.entries(b.day || {})) { const o = (a.day || {})[k] || {}; if (G2.some(x => JSON.stringify(o[x]) !== JSON.stringify((v || {})[x]))) d[k] = Object.fromEntries(G2.filter(x => x in o).map(x => [x, o[x]])); } return { ...b, spont: { id, d } }; }
+function spontBack(s, skip) { const r = s.spont; if (!r) return s; const day = { ...s.day }; for (const [k, o] of Object.entries(r.d)) if (k !== skip) { const x = { ...day[k] }; for (const n of G2) if (n in o) x[n] = o[n]; else delete x[n]; day[k] = x; } return { ...s, day, spont: null }; }
+const dropLog = id => { save(id, { del: true }); const s = store.settings; if (s.spont && s.spont.id === id) save('settings', spontBack(s)); };
+function rmGym() { // geplantes Training heute mit einem Tipp entfernen
+  const t = today(), g = P.day(t, store).gym, run = runLog(), l = g && store.logs[logId(t, g.kind)]; if (l && !l.end) return logSheet(logId(t, g.kind)); if (run) return logSheet(run.id); if (!g) return;
+  wipe(() => { let s = store.settings; if (s.spont && s.spont.id === logId(t, g.kind)) s = spontBack(s, t); save('settings', P.patchDay(s, t, { gym: null })); }, G[g.kind].t + ' entfernt.');
+}
 function tidy() {
   let ch = false; const now = Date.now();
   for (const { id, ...l } of logs()) {
     if (l.end || (W && W.id === id && !$('#wo').hidden)) continue; const mine = W && W.id === id, at = lastAt(l), some = Object.values(l.ex || {}).some(x => x.some(Boolean)), old = l.date < today() || now - Math.max(at, l.touch || 0, l.start || 0) > 72e5;
     if (mine && !old) continue;
-    if (!some) save(id, { del: true }); else if (old) save(id, { ...l, end: at || (l.start || now) + 6e5 }); else continue;
+    if (!some) dropLog(id); else if (old) save(id, { ...l, end: at || (l.start || now) + 6e5 }); else continue;
     if (mine) { W = null; keep(); } ch = true;
   }
   return ch;
@@ -541,7 +551,7 @@ function tidy() {
 function leaveWo() { // Verlassen speichert immer, ohne Nachfrage
   const l = cur(), id = W && W.id; $('#wo').hidden = true; $('#wo').innerHTML = ''; W = null; keep(); if (!l) return go(tab);
   const n = stats(l).sets, all = l.items.every(x => doneSets(l, x.id).length >= x.sets), long = l.kind === 'M' && Date.now() - l.start >= 3e5 && Date.now() - l.start < 72e5; let m = 'Nichts gespeichert, es war noch kein Satz fertig.';
-  if (l.end) m = 'Gespeichert.'; else if (all || (long && !n)) { save(id, { ...l, end: Date.now() }); m = G[l.kind].t + ' ist eingetragen.'; } else if (n) { save(id, { ...l, touch: Date.now() }); m = `${G[l.kind].t} eingetragen: ${n} ${n === 1 ? 'Satz' : 'Sätze'}. Du kannst später weitermachen.`; } else save(id, { del: true });
+  if (l.end) m = 'Gespeichert.'; else if (all || (long && !n)) { save(id, { ...l, end: Date.now() }); m = G[l.kind].t + ' ist eingetragen.'; } else if (n) { save(id, { ...l, touch: Date.now() }); m = `${G[l.kind].t} eingetragen: ${n} ${n === 1 ? 'Satz' : 'Sätze'}. Du kannst später weitermachen.`; } else dropLog(id);
   go(tab); toast(m);
 }
 function askStart(kind) {
@@ -556,7 +566,7 @@ function spontGo(how, kind, to) {
   if (how === 'move' && n) s = pre || done || !g ? P.patchDay(s, n.date, { gym: null }) : P.move(store, n.date, t);
   if (how === 'push' && to) s = P.move(store, t, to);
   if (!pre && !done && how !== 'extra') s = put(s);
-  close(); if (s !== store.settings) { undoL = null; undoS = JSON.stringify(docs.settings || {}); save('settings', s); } start(kind, t);
+  close(); if (s !== store.settings) { undoL = null; undoS = JSON.stringify(docs.settings || {}); save('settings', spontDiff(store.settings, s, logId(t, kind))); } start(kind, t);
 }
 function spontSheet() {
   const t = today(), g = t >= P.START && P.day(t, store).gym, K = ['A', 'B', 'C', 'M', 'H'], F = g && !K.includes(g.kind) ? [g.kind, ...K] : K;
@@ -741,7 +751,7 @@ function wipe(change, msg, id) {
   const a = awVals(); undoS = JSON.stringify(docs.settings || {}); undoL = id ? [id, docs[id]] : null; change(); const b = awVals(), g = { ...awGot() }; let x = 0;
   for (const w of AW) if (g[w.id] && a[w.id] >= w.max && b[w.id] < w.max) { g[w.id] = null; x = 1; } if (x) setS('awards', null, g); refresh(); toast(msg, true);
 }
-const logDel = id => { const w = W && W.id === id; if (w) { $('#wo').hidden = true; $('#wo').innerHTML = ''; W = null; keep(); } $('#fin').hidden = true; $('#fin').innerHTML = ''; close(); wipe(() => save(id, { del: true }), 'Training gelöscht.', id); };
+const logDel = id => { const w = W && W.id === id; if (w) { $('#wo').hidden = true; $('#wo').innerHTML = ''; W = null; keep(); } $('#fin').hidden = true; $('#fin').innerHTML = ''; close(); wipe(() => dropLog(id), 'Training gelöscht.', id); };
 function logSheet(id) {
   const l = store.logs[id]; if (!l) return; const s = stats(l), td = l.date === today();
   sheet(`<h2 class="h">${G[l.kind].t}</h2><p>${dayName(l.date)} ${s.sets} ${s.sets === 1 ? 'Satz' : 'Sätze'}${l.end ? '' : ', noch nicht fertig'}</p>${!l.end || td ? opt('logopen', l.end ? 'Sätze ändern' : 'Weiter trainieren', l.end ? 'Training noch mal öffnen' : 'Dort weiter, wo du warst', `data-id="${id}"`, 'best') : ''}${opt('logdel', 'Training löschen', 'Du kannst es danach kurz rückgängig machen', `data-id="${id}"`)}${opt('close', 'Abbrechen', 'Nichts ändern')}`);
@@ -915,7 +925,7 @@ mark: e => markSheet(+e.dataset.i), markex: e => { setS('big', e.dataset.i, e.da
   exsel: e => { exSel = e.dataset.id; const x = document.querySelector('.chips').scrollLeft; go('progress', false); document.querySelector('.chips').scrollLeft = x; },
   prev: e => { const k = e.dataset.kind, t = today(), date = e.dataset.date || t, d = date < P.START ? {} : P.day(date, store), it = d.gym && d.gym.kind === k ? d.gym.items : P.items(k, date, { noBox: P.week(P.monday(date), store).matches.length > 0 }), l = store.logs[logId(t, k)]; sheet(`<h2 class="h">${G[k].t}</h2><p>${G[k].n}, ${d.gym && d.gym.kind === k ? d.gym.min : G[k].min} Min. Zuerst aufwärmen.</p>${exRows(it)}${date === t ? `<div style="height:18px"></div>${l && l.end ? B('showFin', 'Ergebnis ansehen', `data-id="${logId(t, k)}"`) : B('start', l ? 'Weiter trainieren' : 'Jetzt starten', `data-kind="${k}"`, 'play')}${l ? `<button class="mini" style="margin-top:16px" data-a="logx" data-id="${logId(t, k)}">Ändern oder löschen</button>` : ''}` : ''}`); },
   figp: e => { figP = !figP; e.querySelector('.sm').textContent = figP ? 'Tippen zum Abspielen' : 'Tippen zum Anhalten'; }, tech: e => { const x = EX[e.dataset.ex], s = $('#sheet'), u = s.contains(e) ? { n: [...s.childNodes], y: s.scrollTop, b: e } : null; figP = false; sheet(`<h2 class="h">${x.n}</h2><p>${x.m}</p><button class="fgs" data-a="figp" aria-label="Bewegung anhalten oder abspielen">${Figs.svg(e.dataset.ex)}<span class="mut sm">Tippen zum Anhalten</span></button><div class="tips" ${x.mi ? '' : 'style="grid-template-columns:1fr"'}>${x.mi ? `<img src="img/m-${x.mi}.webp" alt="Beanspruchte Muskeln: ${x.m}">` : ''}<ul class="tick">${x.tips.map(t => `<li>${ic('check')}${t}</li>`).join('')}</ul></div><p>2 bis 3 Wiederholungen vor dem Limit aufhören.</p>${u ? B('close', 'Alle Übungen', '', 'l', 'sec slim') : ''}`); if (u) { under = u; const x = $('#sheet .x'); x.innerHTML = ic('l'); x.setAttribute('aria-label', 'Zurück zu allen Übungen'); } },
-  start: e => askStart(e.dataset.kind), spont: () => spontSheet(), spgo: e => spontGo(e.dataset.how, e.dataset.kind, e.dataset.to), adj: () => adjSheet(),
+  start: e => askStart(e.dataset.kind), spont: () => spontSheet(), rmgym: rmGym, spgo: e => spontGo(e.dataset.how, e.dataset.kind, e.dataset.to), adj: () => adjSheet(),
   setn: e => { const i = W.idx - 1, L = cur().items.map((x, k) => k === i ? { ...x, max: 0, sets: top(x) > x.sets ? (+e.dataset.s > 0 ? top(x) : x.sets) : Math.max(1, x.sets + +e.dataset.s) } : x); reItems(L, `Jetzt ${L[i].sets} ${L[i].sets === 1 ? 'Satz' : 'Sätze'}.`); },
   swapx: e => { const l = cur(), i = W.idx - 1, it = l.items[i], n = doneSets(l, it.id).length, id = e.dataset.id, a = EX[id].t === 'time', b = EX[it.id].t === 'time', nw = { id, ...(n ? { sets: Math.max(1, top(it) - n) } : { sets: it.sets, max: it.max }), ...(a === b ? { lo: it.lo, hi: it.hi } : a ? { lo: 30, hi: 30 } : { lo: 10, hi: 10 }) }, L = [...l.items]; L.splice(i, 1, ...(n ? [{ ...it, sets: n, max: 0 }, nw] : [nw])); if (n) W.idx++; reItems(L, 'Getauscht: ' + EX[id].n + '.'); },
   hurry: () => { const l = cur(), L = l.items.map(x => { const n = doneSets(l, x.id).length; return { ...x, max: 0, sets: n || 1 }; }); reItems(L, 'Gekürzt.'); }, showFin: e => { close(); showFin(e.dataset.id); }, finx: () => { $('#fin').hidden = true; $('#fin').innerHTML = ''; go(tab); },
