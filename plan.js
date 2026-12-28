@@ -63,7 +63,7 @@
   };
   G.M = { look: 'M', soft: 1, n: 'Mobility', t: 'Mobility', min: 20, warm: ['Kurz locker bewegen', 'Matte bereitlegen', 'Ruhig atmen'], ex: [['n9090', 2, 8, 10], ['lungerock', 2, 8, 10], ['siderock', 2, 8, 12], ['beinheben', 2, 8, 12], ['frosch', 2, 10], ['taube', 2, 15], ['uhr', 2, 5]] };
   G.H = { look: 'H', soft: 1, n: 'Zuhause', t: 'Home\u00adworkout', min: 25, warm: ['2 Min. auf der Stelle gehen', 'Schultern und Handgelenke kreisen', 'Handtuch bereitlegen'], ex: [['superman', 2, 10], ['handtuch', 2, 10], ['handtuch2', 2, 10], ['liegestuetz', 2, 10], ['pike', 2, 8], ['taps', 2, 16]] };
-  const SHORT = { A: ['goblet', 'bulgarian', 'hipthrust'], B: ['fliege', 'rudern', 'schulter'], C: ['latzug', 'beinpresse', 'brustpresse'] };
+  const SHORT = { A: ['goblet', 'bulgarian', 'hipthrust'], B: ['fliege', 'rudern', 'schulter'], C: ['latzug', 'beinpresse', 'brustpresse'], M: ['n9090', 'lungerock', 'siderock'] };
   for (const g of Object.values(G)) if (g.of) { g.warm = G[g.of].warm; g.ex = g.pick.map(id => G[g.of].ex.find(e => e[0] === id)); }
 
   // Persönliche Zeiten stehen nicht im Code, sie kommen über load() dazu
