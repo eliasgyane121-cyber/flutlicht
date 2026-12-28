@@ -436,7 +436,7 @@ const opt = (a, t, s, at = '', c = '') => `<button class="opt ${c}" data-a="${a}
 
 /* ---------- Workout ---------- */
 const cur = () => W && store.logs[W.id];
-const SWAP = [['goblet', 'bulgarian', 'hipthrust', 'beinpresse', 'beinbeuger', 'kniebeuge', 'bruecke'], ['kurzhantel', 'brustpresse', 'schulter', 'trizeps', 'liegestuetz'], ['rudern', 'latzug', 'butterfly', 'bizeps'], ['plank', 'seitstuetz'], ['box', 'waden', 'kniebeuge'], ['huefte', 'rueckseite', 'katze', 'sprung', 'brust']];
+const SWAP = [['goblet', 'bulgarian', 'hipthrust', 'beinpresse', 'beinbeuger', 'kniebeuge', 'bruecke'], ['kurzhantel', 'brustpresse', 'schulter', 'trizeps', 'liegestuetz'], ['rudern', 'latzug', 'butterfly', 'bizeps'], ['plank', 'seitstuetz'], ['box', 'waden', 'kniebeuge'], ['n9090', 'lungerock', 'siderock', 'beinheben', 'frosch', 'taube', 'uhr', 'huefte', 'rueckseite', 'katze', 'sprung', 'brust'], ['superman', 'handtuch', 'handtuch2', 'liegestuetz', 'pike', 'taps', 'kniebeuge', 'bruecke', 'seitstuetz', 'plank']];
 const nowT = () => hm();
 const runLog = () => { const t = today(), g = t >= P.START && P.day(t, store).gym; return logs().filter(l => l.date === t && !l.end && !(g && l.kind === g.kind)).pop(); };
 // Wann ist dieses Training als Nächstes geplant?

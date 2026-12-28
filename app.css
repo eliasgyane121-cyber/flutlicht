@@ -246,3 +246,4 @@ label.f textarea{display:block;width:100%;margin-top:5px;border:0;border-radius:
 /* Gespeichert */
 .svi{font-size:27px;display:flex;flex:none;width:30px}.svv{font-size:24px;flex:none!important;white-space:nowrap}.svd{font-size:25px;margin:22px 0 8px}.tr em{position:absolute;inset:0;display:flex;align-items:center;padding-left:12px;font-style:normal}
 .smt{display:flex;align-items:center;gap:14px;margin:0 0 14px;line-height:1.25}.smt .clock{font-size:40px}
+.pic>.fg.big{padding-bottom:30px}

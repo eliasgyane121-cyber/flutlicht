@@ -36,18 +36,30 @@
     liegestuetz: { n: 'Liegestütze', s: 'auch auf den Knien', bg: 'floor', t: 'body', rest: 45, m: 'Brust, Trizeps', tips: ['Körper bleibt gerade', 'Ellbogen schräg nach hinten', 'Langsam runter', 'Sauber hochdrücken'] },
     bruecke: { n: 'Glute Bridge', s: 'auf dem Rücken', bg: 'roller', t: 'body', rest: 45, m: 'Po, Beinrückseite', tips: ['Füße nah am Po', 'Hüfte ganz strecken', 'Oben kurz halten', 'Langsam ablassen'] },
     seitstuetz: { n: 'Seitstütz', s: 'pro Seite', bg: 'floor', t: 'time', nr: 1, rest: 30, m: 'Seitlicher Rumpf', tips: ['Ellbogen unter der Schulter', 'Hüfte bleibt oben', 'Körper in einer Linie', 'Ruhig atmen'] },
+    n9090: { n: '90/90 Switches', s: 'im Wechsel', bg: 'k-rolle', t: 'body', rest: 20, m: 'Hüftrotation', tips: ['Hände hinten abstützen', 'Beide Knie zur Seite kippen', 'Fersen bleiben am Boden', 'Langsam wechseln'] },
+    lungerock: { n: 'Lunge Rocks', s: 'pro Seite', bg: 'k-rolle', t: 'body', rest: 20, m: 'Hüftbeuger, Beinrückseite', tips: ['Hinteres Knie am Boden', 'Hüfte nach vorne schieben', 'Zurück, bis das vordere Bein lang ist', 'Rücken bleibt gerade'] },
+    siderock: { n: 'Side Lunge Rocks', s: 'pro Seite', bg: 'k-rolle', t: 'body', rest: 20, m: 'Innenseite der Beine', tips: ['Ein Knie am Boden, Fuß zur Seite', 'Hüfte zum Fuß schieben', 'Knie zeigt Richtung Zehen', 'Ruhig hin und her'] },
+    beinheben: { n: 'Leg Lifts', s: 'pro Seite, Bein gestreckt', bg: 'k-rolle', t: 'body', rest: 30, m: 'Hüftbeuger', tips: ['Aufrecht sitzen, Hände am Boden', 'Bein bleibt ganz gestreckt', 'Über die Flasche heben', 'Langsam ablegen'] },
+    frosch: { n: 'Frog Stretch', s: 'pro Seite, ein Bein gestreckt', bg: 'k-rolle', t: 'body', rest: 20, m: 'Innenseite der Beine', tips: ['Hände und ein Knie am Boden', 'Anderes Bein zur Seite strecken', 'Hüfte langsam nach hinten', 'Nur Zug, kein Schmerz'] },
+    taube: { n: 'Pigeon Stretch', s: 'pro Seite, kleine Bewegungen', bg: 'k-rolle', t: 'body', rest: 20, m: 'Po, Hüfte', tips: ['Vorderes Bein angewinkelt ablegen', 'Hinteres Bein lang', 'Oberkörper langsam vor und zurück', 'Bei Knieschmerz stoppen'] },
+    uhr: { n: 'Clock Stretch', s: 'pro Seite', bg: 'k-rolle', t: 'body', rest: 20, m: 'Hüfte rundum', tips: ['Ein Knie am Boden', 'Fuß wandert von 12 bis 3 Uhr', 'Jedes Mal in die Dehnung schieben', 'Oberkörper bleibt aufrecht'] },
+    superman: { n: 'Superman', s: 'auf dem Bauch', bg: 'k-rolle', t: 'body', rest: 45, m: 'Unterer Rücken, Po', tips: ['Arme lang nach vorne', 'Arme und Beine leicht anheben', 'Oben kurz halten', 'Blick bleibt am Boden'] },
+    handtuch: { n: 'Towel Extensions', s: 'auf dem Bauch, mit Handtuch', bg: 'k-rolle', t: 'body', rest: 45, m: 'Oberer Rücken', tips: ['Handtuch fest auseinanderziehen', 'Brust leicht anheben', 'Zur Brust ziehen, dann lang machen', 'Nacken bleibt locker'] },
+    handtuch2: { n: 'Towel Extensions im Wechsel', s: 'mit Handtuch', bg: 'k-rolle', t: 'body', rest: 45, m: 'Oberer Rücken, Schultern', tips: ['Handtuch bleibt gespannt', 'Ein Arm lang, der andere zieht', 'Langsam die Seite wechseln', 'Nacken bleibt locker'] },
+    pike: { n: 'Pike Push-ups', s: 'Hüfte hoch', bg: 'k-rolle', t: 'body', rest: 60, m: 'Schultern, Trizeps', tips: ['Hüfte weit nach oben', 'Kopf Richtung Boden', 'Ellbogen schräg nach hinten', 'Kräftig hochdrücken'] },
+    taps: { n: 'Shoulder Taps', s: 'im Wechsel, beide Seiten zählen', bg: 'k-rolle', t: 'body', rest: 45, m: 'Rumpf, Schultern', tips: ['Hohe Plank, Füße etwas breiter', 'Hand tippt andere Schulter', 'Hüfte bleibt ruhig', 'Langsam wechseln'] },
   };
   const G = {
     A: { look: 'A', n: 'Gym A', t: 'Beine', min: 60, warm: ['5 Min. locker Rad oder Laufband', 'Hüfte mobil machen', 'Knie locker beugen', 'Sprunggelenk kreisen'], ex: [['box', 3, 4], ['goblet', 3, 10], ['bulgarian', 2, 8], ['hipthrust', 3, 10], ['waden', 2, 12], ['beinbeuger', 3, 10], ['plank', 2, 30, 45], ['beinpresse', 3, 10]] },
-    B: { look: 'B', n: 'Gym B', t: 'Oberkörper', min: 45, warm: ['5 Min. Rudern oder Ergometer', 'Schultern kreisen', 'Arme lockern'], ex: [['kurzhantel', 3, 8, 10], ['rudern', 3, 10], ['schulter', 2, 10], ['butterfly', 2, 12], ['bizeps', 2, 12], ['trizeps', 2, 12]] },
+    B: { look: 'B', n: 'Gym B', t: 'Oberkörper', min: 45, warm: ['5 Min. Rudern oder Ergometer', 'Schultern kreisen', 'Arme lockern'], ex: [['butterfly', 2, 12], ['rudern', 3, 10], ['schulter', 2, 10], ['kurzhantel', 3, 8, 10], ['bizeps', 2, 12], ['trizeps', 2, 12]] },
     C: { look: 'C', n: 'Gym C', t: 'Ganzkörper', min: 60, warm: ['5 bis 10 Min. Cardio', 'Hüfte mobil machen', 'Schultern kreisen', 'Sprunggelenk kreisen'], ex: [['latzug', 3, 8, 12], ['bizeps', 3, 10, 12], ['beinpresse', 3, 10, 12], ['brustpresse', 3, 10, 12], ['schulter', 2, 10], ['waden', 3, 12, 15], ['plank', 3, 30, 45]] },
     B1: { look: 'B', n: 'Gym B Teil 1', t: 'Drücken', min: 30, pick: ['kurzhantel', 'schulter', 'trizeps'], of: 'B' },
     B2: { look: 'B', n: 'Gym B Teil 2', t: 'Ziehen', min: 30, pick: ['rudern', 'butterfly', 'bizeps'], of: 'B' },
     TA: { look: 'A', n: 'Testwoche', t: 'Beine kurz', min: 30, pick: ['goblet', 'bulgarian', 'beinbeuger'], of: 'A' },
     TB: { look: 'B', n: 'Testwoche', t: 'Ober\u00adkörper kurz', min: 25, pick: ['kurzhantel', 'rudern'], of: 'B' },
   };
-  G.M = { look: 'M', soft: 1, n: 'Mobility', t: 'Mobility', min: 15, warm: ['Kurz locker bewegen', 'Matte bereitlegen', 'Ruhig atmen'], ex: [['huefte', 2, 30], ['rueckseite', 2, 30], ['katze', 2, 10], ['sprung', 2, 10], ['brust', 2, 30]] };
-  G.H = { look: 'H', soft: 1, n: 'Zuhause', t: 'Leicht zuhause', min: 20, warm: ['2 Min. auf der Stelle gehen', 'Hüfte und Schultern kreisen'], ex: [['kniebeuge', 2, 12], ['liegestuetz', 2, 8], ['bruecke', 2, 12], ['plank', 2, 30], ['seitstuetz', 2, 20]] };
+  G.M = { look: 'M', soft: 1, n: 'Mobility', t: 'Mobility', min: 20, warm: ['Kurz locker bewegen', 'Matte bereitlegen', 'Ruhig atmen'], ex: [['n9090', 2, 8, 10], ['lungerock', 2, 8, 10], ['siderock', 2, 8, 12], ['beinheben', 2, 8, 12], ['frosch', 2, 10], ['taube', 2, 15], ['uhr', 2, 5]] };
+  G.H = { look: 'H', soft: 1, n: 'Zuhause', t: 'Home\u00adworkout', min: 25, warm: ['2 Min. auf der Stelle gehen', 'Schultern und Handgelenke kreisen', 'Handtuch bereitlegen'], ex: [['superman', 2, 10], ['handtuch', 2, 10], ['handtuch2', 2, 10], ['liegestuetz', 2, 10], ['pike', 2, 8], ['taps', 2, 16]] };
   const SHORT = { A: ['goblet', 'bulgarian', 'hipthrust'], B: ['kurzhantel', 'rudern', 'schulter'], C: ['latzug', 'beinpresse', 'brustpresse'] };
   for (const g of Object.values(G)) if (g.of) { g.warm = G[g.of].warm; g.ex = g.pick.map(id => G[g.of].ex.find(e => e[0] === id)); }
 
@@ -67,7 +79,7 @@
       if (G[kind].look === 'A' && id !== 'box' && date <= '2027-01-10') sets = Math.min(sets, 2);
       if (o.light) sets = Math.min(sets, 2);
       if (o.tired) sets = Math.max(1, sets - 1);
-      if (!G[kind].soft && !o.light && !o.tired) return { id, sets: 2, max: 3, lo, hi: hi || lo }; // 2 bis 3 Sätze, entschieden wird im Training
+      if (!o.light && !o.tired) return { id, sets: 2, max: 3, lo, hi: hi || lo }; // 2 bis 3 Sätze, entschieden wird im Training
       return { id, sets, lo, hi: hi || lo };
     });
   }
@@ -243,7 +255,7 @@
     const d = day(date, store), g = d.gym && !G[d.gym.kind].soft ? d.gym : null, out = [], A = (id, t, s, o) => out.push({ id, t, s, ...o });
     const T = g ? targets(date, store, today) : [], to = T.find(t => t.best && t.date > date) || T.find(t => t.best) || T.find(t => !t.swap && !t.match && !t.pause && !t.warn.length && t.date > date);
     const light = () => A('light', 'Leichter trainieren', 'Ein Satz weniger pro Übung, keine Box Jumps'), short = () => g && SHORT[g.kind] && A('short', 'Kurz trainieren', 'Nur 3 Hauptübungen, etwa 30 Min.');
-    const mv = () => to && A('move', 'Verschieben', 'move', { to: to.date, time: to.time, ball: to.ball }), rec = () => A('recovery', 'Recovery-Tag', g ? 'Kein Gym, dafür Spaziergang, Rolle und Schlaf' : 'Spaziergang, Rolle und früher schlafen'), mob = () => A('M', 'Mobility', '15 Min. dehnen und locker bewegen'), off = () => g && A('off', 'Gym auslassen', 'Der Rest vom Tag bleibt wie geplant');
+    const mv = () => to && A('move', 'Verschieben', 'move', { to: to.date, time: to.time, ball: to.ball }), rec = () => A('recovery', 'Recovery-Tag', g ? 'Kein Gym, dafür Spaziergang, Rolle und Schlaf' : 'Spaziergang, Rolle und früher schlafen'), mob = () => A('M', 'Mobility', '20 Min. Hüfte und Beine locker machen'), off = () => g && A('off', 'Gym auslassen', 'Der Rest vom Tag bleibt wie geplant');
     if (st === 'tired') { if (g) light(); rec(); mv(); if (!g) mob(); }
     if (st === 'study') { if (g) { short(); mv(); off(); } }
     if (st === 'match' && g) { off(); mv(); }
@@ -251,7 +263,7 @@
     if (st === 'recover') { rec(); mob(); mv(); }
     if (st === 'fit' && !g && canExtra(monday(date), store) && !(store.settings.extra || {})[monday(date)] && date <= add(monday(date), 2)) A('extra', '4. Gym-Tag', 'Gym B auf Mi und Do geteilt, nur diese Woche');
     if (st === 'notime') { mv(); short(); off(); }
-    if (st === 'home') { A('H', 'Leicht zuhause', '20 Min. ohne Geräte'); mob(); }
+    if (st === 'home') { A('H', 'Homeworkout', '25 Min. Rücken, Schultern und Rumpf'); mob(); }
     if (st === 'sore') {
       const L = g && G[g.kind].look, hit = g && (L === 'C' || (x.area === 'arme' && L === 'B') || (x.area === 'beine' && L === 'A') || x.area === 'ruecken');
       if (x.area === 'schmerz' || x.area === 'krank') { A('pause', 'Pause machen', 'Kein Gym, kein Basketball. Sag Eltern und Trainer Bescheid'); mv(); }
