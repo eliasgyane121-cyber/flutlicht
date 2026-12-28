@@ -55,7 +55,7 @@
   const G = {
     A: { look: 'A', n: 'Gym A', t: 'Beine', min: 60, warm: ['5 Min. locker Rad oder Laufband', 'Hüfte mobil machen', 'Knie locker beugen', 'Sprunggelenk kreisen'], ex: [['box', 3, 4], ['goblet', 3, 10], ['bulgarian', 2, 8], ['hipthrust', 3, 10], ['waden', 2, 12], ['beinbeuger', 3, 10], ['plank', 2, 30, 45], ['beinpresse', 3, 10]] },
     B: { look: 'B', n: 'Gym B', t: 'Oberkörper', min: 45, warm: ['5 Min. Rudern oder Ergometer', 'Schultern kreisen', 'Arme lockern'], ex: [['fliege', 2, 12], ['rudern', 3, 10], ['schulter', 2, 10], ['bizeps', 2, 12], ['hammer', 2, 10, 12], ['trizeps', 2, 12], ['crunch', 2, 12, 15]] },
-    C: { look: 'C', n: 'Gym C', t: 'Ganzkörper', min: 60, warm: ['5 bis 10 Min. Cardio', 'Hüfte mobil machen', 'Schultern kreisen', 'Sprunggelenk kreisen'], ex: [['latzug', 3, 8, 12], ['bizeps', 3, 10, 12], ['beinpresse', 3, 10, 12], ['brustpresse', 3, 10, 12], ['schulter', 2, 10], ['waden', 3, 12, 15], ['plank', 3, 30, 45]] },
+    C: { look: 'C', n: 'Gym C', t: 'Ganzkörper', min: 60, warm: ['5 bis 10 Min. Cardio', 'Hüfte mobil machen', 'Schultern kreisen', 'Sprunggelenk kreisen'], ex: [['box', 2, 4], ['hipthrust', 3, 10], ['latzug', 3, 8, 12], ['beinpresse', 3, 10, 12], ['brustpresse', 3, 10, 12], ['schulter', 2, 10], ['waden', 3, 12, 15], ['plank', 3, 30, 45]] },
     B1: { look: 'B', n: 'Gym B Teil 1', t: 'Brust, Schultern, Bauch', min: 30, pick: ['fliege', 'schulter', 'crunch'], of: 'B' },
     B2: { look: 'B', n: 'Gym B Teil 2', t: 'Rücken und Arme', min: 30, pick: ['rudern', 'bizeps', 'hammer', 'trizeps'], of: 'B' },
     TA: { look: 'A', n: 'Testwoche', t: 'Beine kurz', min: 30, pick: ['goblet', 'bulgarian', 'beinbeuger'], of: 'A' },
