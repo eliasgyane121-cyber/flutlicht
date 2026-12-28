@@ -290,6 +290,7 @@ const V = {
       ${d.match ? '' : `<div class="pad in" style="--i:3;margin-top:14px">${any}</div>`}
       <button class="mood in" data-a="status" data-date="${pre ? P.START : t}" style="--i:3"><span class="o">${ic(d.status ? STAT[d.status][1] : 'bolt')}</span><span><b class="h">${d.status ? STAT[d.status][0] : 'Wie geht’s dir?'}</b><span class="mut sm">${d.note ? esc(d.note) : 'Status wählen oder Planänderung schreiben'}</span></span>${ic('r')}</button>
       ${!pre && !done && g && !G[g.kind].soft && lastNight(t) && lastNight(t) < 7 && !tired ? `<button class="tipp in" data-a="advice" data-st="tired" data-date="${t}"><b>${hrs(lastNight(t))} geschlafen.</b> Willst du heute leichter trainieren?</button>` : ''}
+      ${gameCard()}
       ${pre ? '' : cardBtn('ses', '', 'pencil', 'Eintragen', 'Lernen, Basketball oder etwas anderes')}
       ${d.act === 'recovery' ? `<h2 class="h sec">Dein Recovery-Tag</h2><div class="pad">${REC.map((x, i) => `<button class="row" data-a="rec" data-i="${i}"><span class="box ${((store.settings.day || {})[t].rec || [])[i] ? 'on' : ''}">${ic('check')}</span><span><b>${x}</b></span></button>`).join('')}</div>` : ''}
       ${d.match ? `<h2 class="h sec">Matchday-Ablauf</h2><div class="pad">${mdRows(d.match)}</div>` : ''}
@@ -538,6 +539,26 @@ function tick(kind) {
   if (!opts.snd) return; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') ac.resume();
     if (kind === 'ok') { tone(420, 520, .07, .07); tone(780, 840, .13, .06, .06); } else if (kind === 'soft') tone(260, 150, .045, .045); else { tone(340, 130, .05, .075); tone(2100, 1300, .012, .018); } } catch (e) {}
 }
+const swoosh = (vol, f0, f1, len) => { const b = ac.createBuffer(1, ac.sampleRate * len | 0, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), t = ac.currentTime; s.buffer = b; f.type = 'bandpass'; f.Q.value = .8; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + len); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + len * .2); g.gain.exponentialRampToValueAtTime(.0001, t + len); s.connect(f).connect(g).connect(ac.destination); s.start(t); };
+/* ---------- Korbjagd: Wurfspiel ---------- */
+let gm = null;
+const trained = () => logs().filter(l => l.end && (G[l.kind].soft || counts(l))).length, gameS = () => (docs.settings || {}).game || {};
+function gsound(k, n = 1) {
+  if (k === 'hit' || k === 'swish') { haptic(); buzz(20); } else if (k === 'throw' || k === 'rim') haptic(); if (!opts.snd) return; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') ac.resume();
+    if (k === 'throw') swoosh(.05, 500, 1400, .2); else if (k === 'rim') { tone(620, 590, .22, .05, 0, 'triangle'); tone(1480, 1440, .12, .02); } else if (k === 'board') { tone(170, 90, .12, .14); tone(420, 300, .05, .04); } else if (k === 'floor') tone(110, 52, .13, .16 / n);
+    else if (k === 'hit' || k === 'swish') { swoosh(k === 'swish' ? .16 : .08, 4200, 1500, .28); const m = 64 + [0, 3, 5, 7, 10, 12, 15, 17][Math.min(7, n - 1)]; tone(hz(m), hz(m), .3, .05, .05, 'triangle'); tone(hz(m + 7), hz(m + 7), .4, .035, .13, 'triangle'); }
+    else if (k === 'day' || k === 'rec') winSound(false); else if (k === 'end') { tone(196, 185, .35, .05, 0, 'triangle'); tone(147, 139, .5, .05, .2, 'triangle'); } else tick('soft'); } catch (e) {}
+}
+function openGame() {
+  if (gm) return; const s = gameS(), d = today(), e = document.createElement('div'), n = trained(); e.id = 'game'; e.className = 'full'; e.setAttribute('role', 'dialog'); e.setAttribute('aria-label', 'Korbjagd'); audio();
+  e.innerHTML = `<img class="kj-bg" src="img/k-halle.webp" alt=""><canvas class="kj-cv" aria-label="Spielfeld: nach oben wischen, um zu werfen"></canvas><div class="kj-t"><button class="sq" data-g="x" aria-label="Spiel schließen">${ic('x')}</button><b class="h kj-p">0</b><div class="kj-l" aria-hidden="true"><i></i><i></i><i></i></div></div><p class="kj-d">${ic('check')}<span>${Game.task(d).t}</span></p><div class="kj-pop" role="status"></div><p class="kj-h">Wisch vom Ball Richtung Korb</p>
+  <div class="kj-e"><div class="kj-in"><h2 class="h kj-s">0</h2><p class="kj-r"></p><p class="kj-c1"></p><button class="slab btn" data-g="again">${ic('ball')}Nochmal</button><div class="kj-b"></div><p class="kj-n mut sm"></p></div></div>`;
+  $('#app').append(e); if (n !== s.seen) setS('game', 'seen', n);
+  gm = Game.open({ el: e, best: s.best || 0, date: d, done: !!(s.days || {})[d], trained: n, ball: s.ball, sound: gsound, on: (k, v) => { if (k === 'day') setS('game', 'days', { ...gameS().days, [d]: 1 }); else setS('game', k, v); }, close: closeGame });
+  e.querySelector('[data-g=x]').focus({ preventScroll: true });
+}
+function closeGame() { if (!gm) return; gm.close(); gm = null; const e = $('#game'); e.classList.add('out'); setTimeout(() => e.remove(), 260); refresh(); }
+const gameCard = () => { const s = gameS(), n = trained(), nw = Game.BALLS.filter(b => b.need > (s.seen || 0) && b.need <= n).pop(), dn = (s.days || {})[today()]; return cardBtn('game', '', 'ball', 'Korbjagd', nw ? `Neuer Ball „${nw.n}“ freigeschaltet` : dn ? `Rekord ${s.best || 0}. Schaffst du mehr?` : 'Heute: ' + Game.task(today()).t, nw ? 'hot' : ''); };
 let hl; function haptic() { // iPhone: Schalter-Trick, Android: vibrate
   if (!opts.hap) return; try { if (navigator.vibrate) return void navigator.vibrate(8); if (!hl) { hl = document.createElement('label'); hl.setAttribute('aria-hidden', 'true'); hl.style.cssText = 'position:fixed;left:-99px;opacity:0;pointer-events:none'; hl.innerHTML = '<input type="checkbox" switch tabindex="-1">'; document.body.append(hl); } hl.click(); } catch (e) {}
 }
@@ -754,6 +775,7 @@ const act = {
   sess: () => { seRead(); const { id, k, t, min, date } = sE; if (date > today()) return toast('Das Datum liegt in der Zukunft.'); setS('ses', id || 's' + Date.now().toString(36), { k, t, min, date }); close(); refresh(); win('Gespeichert'); }, sesx: () => { setS('ses', sE.id, null); close(); refresh(); toast('Eintrag gelöscht.'); },
   slp: e => slpSheet(e.dataset.date), slpm: e => slpSheet(slE.date, e.dataset.v ? +e.dataset.v : Math.max(.5, Math.min(16, slE.h + +e.dataset.s))), slps: () => { setS('sleepLog', slE.date, slE.h); close(); refresh(); win('Gespeichert'); }, slpx: () => { setS('sleepLog', slE.date, null); close(); refresh(); toast('Eintrag gelöscht.'); },
   goal: e => { setS('sleep', 'goal', +e.dataset.v); refresh(); win(num(+e.dataset.v) + ' Stunden<br>Schlaf'); }, slog: e => { const t = today(), v = lastNight(t); setS('sleepLog', t, v ? Math.max(0.5, Math.min(14, v + +e.dataset.s)) : P.sleepCfg(store.settings).goal); refresh(); },
+  game: openGame,
   mus: () => { opts.mus = !opts.mus; keepOpts(); music(opts.mus); if (tab === 'progress' && !W) refresh(); }, kgup: e => { const v = val(e.dataset.ex, cur()); v.kg = +e.dataset.v; panel(W.idx); },
   snd: () => { opts.snd = !opts.snd; keepOpts(); refresh(); tick(); }, hap: () => { opts.hap = !opts.hap; keepOpts(); refresh(); haptic(); },
   diary: e => diarySheet(e.dataset.id), dres: e => { const v = +e.dataset.v; mdRes = mdRes === v ? null : v; dyRead(); }, dskip: () => { const m = P.matches(store).find(x => x.id === mdId); setS('diary', mdId, { skip: true, date: m.date, opp: m.opp }); close(); refresh(); },
@@ -802,7 +824,7 @@ document.addEventListener('change', e => { const t = e.target; if (t.id === 'b-f
   if (/^s-(w\d|free)$/.test(t.id) && t.value) { setS('sleep', t.id.slice(2), t.value); later(refresh); toast('Aufstehzeit gespeichert.'); } });
 document.addEventListener('submit', e => { e.preventDefault(); });
 document.addEventListener('touchstart', () => {}, { passive: true });
-document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.k) e.target.blur(); if (e.key === 'Escape' && $('#app').classList.contains('open')) close(); else if (e.key === 'Escape' && dv) closeDay(); if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && e.target.tagName !== 'INPUT') { const d = e.key === 'ArrowRight' ? 1 : -1; if (W && !$('#wo').hidden && $('#rest').hidden) slide(Math.max(0, W.idx + d)); else if (tab === 'woche') { const i = [...document.querySelectorAll('.strip button')].findIndex(x => x.classList.contains('sel')); toDay(Math.max(0, Math.min(6, i + d))); } } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && gm) return closeGame(); if (e.key === 'Enter' && e.target.dataset.k) e.target.blur(); if (e.key === 'Escape' && $('#app').classList.contains('open')) close(); else if (e.key === 'Escape' && dv) closeDay(); if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && e.target.tagName !== 'INPUT') { const d = e.key === 'ArrowRight' ? 1 : -1; if (W && !$('#wo').hidden && $('#rest').hidden) slide(Math.max(0, W.idx + d)); else if (tab === 'woche') { const i = [...document.querySelectorAll('.strip button')].findIndex(x => x.classList.contains('sel')); toDay(Math.max(0, Math.min(6, i + d))); } } });
 let seen = today(); document.addEventListener('visibilitychange', () => { if (document.hidden) return music(false); if (needPlan()) return; if (opts.mus) music(true); if (W && W.rest) restTick(); if (seen !== today()) { seen = today(); if (!W) go(tab); } flushSoon(50); });
 let rz = innerWidth; addEventListener('resize', () => { if (innerWidth === rz) return; rz = innerWidth; if (W && $('#track')) $('#track').scrollLeft = W.idx * $('#track').clientWidth; });
 
