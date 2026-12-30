@@ -54,7 +54,7 @@
     taps: { n: 'Shoulder Taps', s: 'im Wechsel, beide Seiten zählen', bg: 'k-rolle', t: 'body', rest: 45, m: 'Rumpf, Schultern', tips: ['Hohe Plank, Füße etwas breiter', 'Hand tippt andere Schulter', 'Hüfte bleibt ruhig', 'Langsam wechseln'] },
   };
   const G = {
-    A: { look: 'A', n: 'Gym A', t: 'Beine', min: 60, warm: ['5 Min. locker Rad oder Laufband', 'Hüfte mobil machen', 'Knie locker beugen', 'Sprunggelenk kreisen'], ex: [['box', 3, 4], ['goblet', 3, 10], ['bulgarian', 2, 8], ['hipthrust', 3, 10], ['waden', 2, 12], ['beinbeuger', 3, 10], ['plank', 2, 30, 45], ['beinpresse', 3, 10]] },
+    A: { look: 'A', n: 'Gym A', t: 'Beine', min: 60, warm: ['5 Min. locker Rad oder Laufband', 'Hüfte mobil machen', 'Knie locker beugen', 'Sprunggelenk kreisen'], ex: [['box', 3, 4], ['goblet', 3, 10], ['bulgarian', 2, 8], ['waden', 2, 12], ['beinbeuger', 3, 10], ['plank', 2, 30, 45], ['beinpresse', 3, 10]] },
     B: { look: 'B', n: 'Gym B', t: 'Oberkörper', min: 45, warm: ['5 Min. Rudern oder Ergometer', 'Schultern kreisen', 'Arme lockern'], ex: [['fliege', 2, 12], ['rudern', 3, 10], ['schulter', 2, 10], ['bizeps', 2, 12], ['hammer', 2, 10, 12], ['trizeps', 2, 12], ['crunch', 2, 12, 15]] },
     C: { look: 'C', n: 'Gym C', t: 'Ganzkörper', min: 60, warm: ['5 bis 10 Min. Cardio', 'Hüfte mobil machen', 'Schultern kreisen', 'Sprunggelenk kreisen'], ex: [['box', 2, 4], ['hipthrust', 3, 10], ['latzug', 3, 8, 12], ['beinpresse', 3, 10, 12], ['brustpresse', 3, 10, 12], ['schulter', 2, 10], ['waden', 3, 12, 15], ['plank', 3, 30, 45]] },
     B1: { look: 'B', n: 'Gym B Teil 1', t: 'Brust, Schultern, Bauch', min: 30, pick: ['fliege', 'schulter', 'crunch'], of: 'B' },
@@ -64,7 +64,7 @@
   };
   G.M = { look: 'M', soft: 1, n: 'Mobility', t: 'Mobility', min: 20, warm: ['Kurz locker bewegen', 'Matte bereitlegen', 'Ruhig atmen'], ex: [['n9090', 2, 8, 10], ['lungerock', 2, 8, 10], ['siderock', 2, 8, 12], ['beinheben', 2, 8, 12], ['frosch', 2, 10], ['taube', 2, 15], ['uhr', 2, 5]] };
   G.H = { look: 'H', soft: 1, n: 'Zuhause', t: 'Home\u00adworkout', min: 25, warm: ['2 Min. auf der Stelle gehen', 'Schultern und Handgelenke kreisen', 'Handtuch bereitlegen'], ex: [['superman', 2, 10], ['handtuch', 2, 10], ['handtuch2', 2, 10], ['liegestuetz', 2, 10], ['pike', 2, 8], ['taps', 2, 16]] };
-  const SHORT = { A: ['goblet', 'bulgarian', 'hipthrust'], B: ['fliege', 'rudern', 'schulter'], C: ['latzug', 'beinpresse', 'brustpresse'], M: ['n9090', 'lungerock', 'siderock'] };
+  const SHORT = { A: ['goblet', 'bulgarian', 'beinbeuger'], B: ['fliege', 'rudern', 'schulter'], C: ['latzug', 'beinpresse', 'brustpresse'], M: ['n9090', 'lungerock', 'siderock'] };
   for (const g of Object.values(G)) if (g.of) { g.warm = G[g.of].warm; g.ex = g.pick.map(id => G[g.of].ex.find(e => e[0] === id)); }
 
   // Persönliche Zeiten stehen nicht im Code, sie kommen über load() dazu
