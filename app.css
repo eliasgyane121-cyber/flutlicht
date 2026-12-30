@@ -271,4 +271,4 @@ label.f textarea{display:block;width:100%;margin-top:5px;border:0;border-radius:
 .smt .clock{white-space:nowrap}
 .slsum{display:flex;align-items:baseline;gap:12px;margin:2px 0 20px}.slsum b{font-size:54px;line-height:1;color:var(--o)}
 .slast{display:grid;grid-template-columns:auto 1fr auto;gap:16px;align-items:center;width:100%;text-align:left;background:var(--s2);border-radius:16px;padding:18px}.slast b{font-size:46px;line-height:.9;white-space:nowrap}.slast .ic{font-size:22px}
-.nrow>.h{font-size:27px;width:42px}
+.nights .fu>.h{color:var(--mut)}.nights .fu .tr{opacity:.8}
