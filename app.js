@@ -530,7 +530,7 @@ const opt = (a, t, s, at = '', c = '') => `<button class="opt ${c}" data-a="${a}
 
 /* ---------- Workout ---------- */
 const cur = () => W && store.logs[W.id];
-const SWAP = [['goblet', 'bulgarian', 'hipthrust', 'beinpresse', 'beinbeuger', 'kniebeuge', 'bruecke'], ['fliege', 'brustpresse', 'kurzhantel', 'schulter', 'trizeps', 'liegestuetz'], ['rudern', 'latzug', 'butterfly', 'bizeps', 'hammer'], ['plank', 'seitstuetz', 'crunch'], ['box', 'waden', 'kniebeuge'], ['n9090', 'lungerock', 'siderock', 'beinheben', 'frosch', 'taube', 'uhr', 'huefte', 'rueckseite', 'katze', 'sprung', 'brust'], ['superman', 'handtuch', 'handtuch2', 'liegestuetz', 'pike', 'taps', 'kniebeuge', 'bruecke', 'seitstuetz', 'plank']];
+const SWAP = [['goblet', 'bulgarian', 'hipthrust', 'beinpresse', 'beinbeuger', 'kniebeuge', 'bruecke'], ['fliege', 'brustpresse', 'kurzhantel', 'schulter', 'seitheben', 'trizeps', 'liegestuetz'], ['rudern', 'latzug', 'butterfly', 'bizeps', 'hammer'], ['plank', 'seitstuetz', 'crunch'], ['box', 'waden', 'kniebeuge'], ['n9090', 'lungerock', 'siderock', 'beinheben', 'frosch', 'taube', 'uhr', 'huefte', 'rueckseite', 'katze', 'sprung', 'brust'], ['superman', 'handtuch', 'handtuch2', 'liegestuetz', 'pike', 'taps', 'kniebeuge', 'bruecke', 'seitstuetz', 'plank']];
 const nowT = () => hm();
 const runLog = () => { const t = today(), g = t >= P.START && P.day(t, store).gym; return logs().filter(l => l.date === t && !l.end && !(g && l.kind === g.kind)).pop(); };
 // Wann ist dieses Training als Nächstes geplant?
@@ -559,10 +559,19 @@ function tidy() {
 }
 // Ankreuzliste: jede Übung bestätigen, die du gemacht hast
 const anySet = l => l.items.some(x => doneSets(l, x.id).length);
-const tickList = l => `<div class="tl2">${l.items.map((x, k) => { const s = doneSets(l, x.id), ok = s.length >= x.sets; return `<div class="row"><button class="tn" data-a="jump" data-i="${k + 1}"><b>${EX[x.id].n}</b><span class="mut sm">${s.length ? `${s.length} ${s.length === 1 ? 'Satz' : 'Sätze'}, ${setTxt(x.id, s[s.length - 1])}` : `${srg(x)} Sätze`}</span></button><button class="box ${ok ? 'on' : s.length ? 'part' : ''}" data-a="xdone" data-ex="${x.id}" role="checkbox" aria-checked="${ok ? 'true' : s.length ? 'mixed' : 'false'}" aria-label="${EX[x.id].n} gemacht">${ic('check')}</button></div>`; }).join('')}</div>`;
+const tickList = l => `<div class="tl2">${l.items.map((x, k) => { const s = doneSets(l, x.id), ok = s.length >= x.sets; return `<div class="row"><button class="tn" data-a="jump" data-i="${k + 1}"><b>${EX[x.id].n}</b><span class="mut sm">${s.length ? `${s.length} ${s.length === 1 ? 'Satz' : 'Sätze'}, ${setTxt(x.id, s[s.length - 1])}` : `${srg(x)} Sätze`}</span></button><button class="box ${ok ? 'on' : s.length ? 'part' : ''}" data-a="xdone" data-ex="${x.id}" role="checkbox" aria-checked="${ok ? 'true' : s.length ? 'mixed' : 'false'}" aria-label="${EX[x.id].n} gemacht">${ic('check')}</button></div>`; }).join('')}<button class="mini addb" data-a="addo">Andere Übung dazu</button></div>`;
 function xdone(id) {
   const l = { ...cur() }, it = l.items.find(x => x.id === id), s = doneSets(l, id), v = val(id, l), arr = s.length >= it.sets ? [] : [...s, ...Array.from({ length: it.sets - s.length }, () => ({ kg: v.kg, r: v.r, at: Date.now() }))];
   l.ex = { ...l.ex, [id]: arr }; save(W.id, l); buzz(20); panel(l.items.findIndex(x => x.id === id) + 1); panel(l.items.length + 1); bars(); if ($('#app').classList.contains('open')) keepScroll(leaveSheet);
+}
+let addL = false; // kam das Dazutippen aus der Liste beim Verlassen?
+function addSheet() {
+  const l = cur(), I = [...new Set((G[l.kind].soft ? SWAP.slice(5) : SWAP.slice(0, 5)).flat())].filter(x => EX[x] && !l.items.some(y => y.id === x)); addL = $('#app').classList.contains('open');
+  sheet(`<h2 class="h">Was noch?</h2><p>Tipp auf die Übung, die du gemacht hast.</p><div class="kinds">${I.map(x => `<button data-a="addx" data-id="${x}">${EX[x].n}</button>`).join('')}</div>`);
+}
+function addx(id) {
+  const l = cur(), n = l.items.length, t = EX[id].t === 'time' ? 30 : 10; save(W.id, { ...l, items: [...l.items, { id, sets: 2, max: 3, lo: t, hi: t }] });
+  if (W.idx === n + 1) W.idx++; close(); openWo(); xdone(id); if (addL) leaveSheet(); toast(EX[id].n + ' ist dabei.');
 }
 function leaveSheet() {
   const l = cur(); if (!l || l.end) return leaveWo(); const n = anySet(l);
@@ -917,7 +926,7 @@ const act = {
   sesk: e => { seRead(); if (sE.k !== e.dataset.k) { sE.k = e.dataset.k; sE.t = ''; } sesSheet(); }, sest: e => { seRead(); $('#se-t').value = e.dataset.v; }, sesm: e => { seRead(); const y = $('#sheet').scrollTop; sE.min = e.dataset.v ? +e.dataset.v : Math.max(5, Math.min(600, sE.min + +e.dataset.s)); sesSheet(); $('#sheet').scrollTop = y; },
   sess: () => { seRead(); const { id, k, t, min, date } = sE; if (date > today()) return toast('Das Datum liegt in der Zukunft.'); setS('ses', id || 's' + Date.now().toString(36), { k, t, min, date }); close(); refresh(); win('Gespeichert'); }, sesx: () => { close(); wipe(() => setS('ses', sE.id, null), 'Eintrag gelöscht.'); },
   slp: e => slpSheet(e.dataset.date), slpn: e => { slE.n = slE.n === +e.dataset.v ? 0 : +e.dataset.v; slpSheet(slE.date, [slE.a, slE.b]); }, nap: e => napSheet(e.dataset.date || today()), napset: e => { const d = e.dataset.date, v = napOf(d) === +e.dataset.v ? null : +e.dataset.v, o = $('#app').classList.contains('open'); setS('nap', d, v); refresh(); if (o) napSheet(d); toast(v ? `Mittagsschlaf: ${v} Min. eingetragen.` : 'Mittagsschlaf gelöscht.'); }, slps: slpSave, slpx: () => { close(); wipe(() => { setS('sleepLog', slE.date, null); setS('sleepT', slE.date, null); }, 'Eintrag gelöscht.'); },
-  dydel: () => { close(); wipe(() => setS('diary', mdId, null), 'Eintrag gelöscht.'); }, logx: e => logSheet(e.dataset.id), logdel: e => logDel(e.dataset.id), logopen: e => { const id = e.dataset.id, l = store.logs[id], { end, ...o } = l; if (end) save(id, o); $('#fin').hidden = true; $('#fin').innerHTML = ''; start(l.kind, l.date); },
+  dydel: () => { close(); wipe(() => setS('diary', mdId, null), 'Eintrag gelöscht.'); }, logx: e => logSheet(e.dataset.id), logdel: e => logDel(e.dataset.id), logopen: e => { const id = e.dataset.id, l = store.logs[id], { end, ...o } = l; if (end) save(id, o); $('#fin').hidden = true; $('#fin').innerHTML = ''; start(l.kind, l.date); if (end) { W.idx = cur().items.length + 1; keep(); openWo(); } },
   mkx: e => { const [id, d] = e.dataset.k.split('_'); sheet(`<h2 class="h">${EX[id].n}</h2><p>Bestwert vom ${dm(d)}: ${setTxt(id, store.settings.marks[e.dataset.k])}</p>${opt('mkdel', 'Eintrag löschen', 'Du kannst es danach kurz rückgängig machen', `data-k="${e.dataset.k}"`)}${opt('close', 'Abbrechen', 'Nichts ändern')}`); }, mkdel: e => { const k = e.dataset.k; close(); wipe(() => setS('marks', k, null), 'Eintrag gelöscht.'); },
   strg: e => { setS('str', 'goal', +e.dataset.v); refresh(); stretchSheet(); }, strday: e => strTog(e.dataset.d),
   goal: e => { setS('sleep', 'goal', +e.dataset.v); refresh(); win(num(+e.dataset.v) + ' Stunden<br>Schlaf'); },
@@ -948,7 +957,7 @@ mark: e => markSheet(+e.dataset.i), markex: e => { setS('big', e.dataset.i, e.da
   setn: e => { const i = W.idx - 1, L = cur().items.map((x, k) => k === i ? { ...x, max: 0, sets: top(x) > x.sets ? (+e.dataset.s > 0 ? top(x) : x.sets) : Math.max(1, x.sets + +e.dataset.s) } : x); reItems(L, `Jetzt ${L[i].sets} ${L[i].sets === 1 ? 'Satz' : 'Sätze'}.`); },
   swapx: e => { const l = cur(), i = W.idx - 1, it = l.items[i], n = doneSets(l, it.id).length, id = e.dataset.id, a = EX[id].t === 'time', b = EX[it.id].t === 'time', nw = { id, ...(n ? { sets: Math.max(1, top(it) - n) } : { sets: it.sets, max: it.max }), ...(a === b ? { lo: it.lo, hi: it.hi } : a ? { lo: 30, hi: 30 } : { lo: 10, hi: 10 }) }, L = [...l.items]; L.splice(i, 1, ...(n ? [{ ...it, sets: n, max: 0 }, nw] : [nw])); if (n) W.idx++; reItems(L, 'Getauscht: ' + EX[id].n + '.'); },
   hurry: () => { const l = cur(), L = l.items.map(x => { const n = doneSets(l, x.id).length; return { ...x, max: 0, sets: n || 1 }; }); reItems(L, 'Gekürzt.'); }, showFin: e => { close(); showFin(e.dataset.id); }, finx: () => { $('#fin').hidden = true; $('#fin').innerHTML = ''; go(tab); },
-  leave: leaveSheet, lvgo: () => { close(); leaveWo(); }, lvfin: () => { close(); finish(); }, xdone: e => xdone(e.dataset.ex),
+  leave: leaveSheet, lvgo: () => { close(); leaveWo(); }, lvfin: () => { close(); finish(); }, xdone: e => xdone(e.dataset.ex), addo: () => addSheet(), addx: e => addx(e.dataset.id),
   pain: () => sheet(`<h2 class="h">Stopp</h2><p>Bei Gelenkschmerz oder stechendem Schmerz hörst du auf. Bleibt der Schmerz, sag es deinen Eltern oder dem Trainer und lass es anschauen.</p>${W.idx > 0 && W.idx <= cur().items.length ? opt('skipx', 'Übung auslassen', 'Weiter mit der nächsten Übung') : ''}${Object.values(cur().ex).some(a => a.some(Boolean)) ? opt('fin1', 'Workout beenden', 'Deine Sätze bleiben gespeichert') : opt('stop0', 'Workout abbrechen', 'Heute nicht weitermachen')}`),
   skipx: () => { close(); slide(W.idx + 1); }, fin1: () => { close(); finish(); }, stop0: () => { close(); save(W.id, { del: true }); $('#wo').hidden = true; $('#wo').innerHTML = ''; W = null; keep(); go(tab); toast('Abgebrochen. Gute Besserung.'); },
   nextp: () => slide(W.idx + 1), jump: e => { if ($('#app').classList.contains('open')) close(); slide(+e.dataset.i); }, finish,
