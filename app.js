@@ -101,11 +101,11 @@ function stats(l) {
   }
   return { vol, sets, reps, min: Math.max(1, Math.round((last - l.start) / 6e4)), rec, first };
 }
-// Zählt nur, wenn wirklich trainiert wurde: halbe Sätze abgehakt und mindestens 10 Min.
+// Zählt, wenn mindestens die Hälfte der Sätze angekreuzt ist
 const top = x => Math.max(x.max || 0, x.sets), srg = x => top(x) > x.sets ? x.sets + '–' + top(x) : x.sets;
 const need = l => Math.ceil(l.items.reduce((a, x) => a + x.sets, 0) / 2);
-const counts = l => { const s = stats(l); return s.sets >= need(l) && s.min >= 10; };
-const COUNT = 'Zählt nur mit mindestens der Hälfte der Sätze und 10 Minuten Training.';
+const counts = l => stats(l).sets >= need(l);
+const COUNT = 'Zählt, wenn du mindestens die Hälfte der Sätze ankreuzt.';
 // Bestwerte: automatisch aus den Trainings, dazu eigene Einträge
 const BIG = ['goblet', 'hipthrust', 'rudern', 'plank'], bigs = () => BIG.map((x, i) => { const c = (store.settings.big || {})[i]; return EX[c] ? c : x; });
 const beats = (id, a, b) => EX[id].t === 'time' ? a.r - b.r || (a.kg || 0) - (b.kg || 0) : (a.kg || 0) - (b.kg || 0) || a.r - b.r;
@@ -557,10 +557,21 @@ function tidy() {
   }
   return ch;
 }
+// Ankreuzliste: jede Übung bestätigen, die du gemacht hast
+const anySet = l => l.items.some(x => doneSets(l, x.id).length);
+const tickList = l => `<div class="tl2">${l.items.map((x, k) => { const s = doneSets(l, x.id), ok = s.length >= x.sets; return `<div class="row"><button class="tn" data-a="jump" data-i="${k + 1}"><b>${EX[x.id].n}</b><span class="mut sm">${s.length ? `${s.length} ${s.length === 1 ? 'Satz' : 'Sätze'}, ${setTxt(x.id, s[s.length - 1])}` : `${srg(x)} Sätze`}</span></button><button class="box ${ok ? 'on' : s.length ? 'part' : ''}" data-a="xdone" data-ex="${x.id}" role="checkbox" aria-checked="${ok ? 'true' : s.length ? 'mixed' : 'false'}" aria-label="${EX[x.id].n} gemacht">${ic('check')}</button></div>`; }).join('')}</div>`;
+function xdone(id) {
+  const l = { ...cur() }, it = l.items.find(x => x.id === id), s = doneSets(l, id), v = val(id, l), arr = s.length >= it.sets ? [] : [...s, ...Array.from({ length: it.sets - s.length }, () => ({ kg: v.kg, r: v.r, at: Date.now() }))];
+  l.ex = { ...l.ex, [id]: arr }; save(W.id, l); buzz(20); panel(l.items.findIndex(x => x.id === id) + 1); panel(l.items.length + 1); bars(); if ($('#app').classList.contains('open')) keepScroll(leaveSheet);
+}
+function leaveSheet() {
+  const l = cur(); if (!l || l.end) return leaveWo(); const n = anySet(l);
+  sheet(`<h2 class="h">Was hast du gemacht?</h2><p>Kreuz jede Übung an, die du geschafft hast.</p>${tickList(l)}<div style="height:18px"></div>${B('lvfin', 'Fertig, speichern', n ? '' : 'disabled', 'check', 'slim')}<div style="height:12px"></div>${B('lvgo', n ? 'Später weitermachen' : 'Nichts gemacht', '', '', 'sec slim')}`);
+}
 function leaveWo() { // Verlassen speichert immer, ohne Nachfrage
   const l = cur(), id = W && W.id; $('#wo').hidden = true; $('#wo').innerHTML = ''; W = null; keep(); if (!l) return go(tab);
-  const n = stats(l).sets, all = l.items.every(x => doneSets(l, x.id).length >= x.sets), long = l.kind === 'M' && Date.now() - l.start >= 3e5 && Date.now() - l.start < 72e5; let m = 'Nichts gespeichert, es war noch kein Satz fertig.';
-  if (l.end) m = 'Gespeichert.'; else if (all || (long && !n)) { save(id, { ...l, end: Date.now() }); m = G[l.kind].t + ' ist eingetragen.'; } else if (n) { save(id, { ...l, touch: Date.now() }); m = `${G[l.kind].t} eingetragen: ${n} ${n === 1 ? 'Satz' : 'Sätze'}. Du kannst später weitermachen.`; } else dropLog(id);
+  const n = stats(l).sets, all = l.items.every(x => doneSets(l, x.id).length >= x.sets); let m = 'Nichts gespeichert, es war noch kein Satz fertig.';
+  if (l.end) m = 'Gespeichert.'; else if (all) { save(id, { ...l, end: Date.now() }); m = G[l.kind].t + ' ist eingetragen.'; } else if (n) { save(id, { ...l, touch: Date.now() }); m = `${G[l.kind].t} eingetragen: ${n} ${n === 1 ? 'Satz' : 'Sätze'}. Du kannst später weitermachen.`; } else dropLog(id);
   go(tab); toast(m);
 }
 function askStart(kind) {
@@ -614,8 +625,8 @@ const slide = i => { const t = $('#track'); t.scrollTo({ left: i * t.clientWidth
 function bars() { const l = cur(); [...document.querySelectorAll('.bars i')].forEach((e, i) => { e.style.setProperty('--p', Math.min(1, doneSets(l, l.items[i].id).length / l.items[i].sets)); e.classList.toggle('cur', W.idx === i + 1); }); document.querySelectorAll('.px').forEach((p, i) => p.inert = i !== W.idx); }
 function panel(i, fresh = -1) {
   const l = cur(), el = $('#track').children[i], g = G[l.kind];
-  if (i === 0) { el.innerHTML = `<div class="pic"><img src="img/${GYMPIC[g.look]}.webp" alt=""></div><div class="bd"><h2 class="h">Aufwärmen</h2><ul class="tick" style="margin-bottom:18px">${g.warm.map(x => `<li>${ic('check')}${x}</li>`).join('')}</ul><div class="go">${B('nextp', 'Bin warm')}</div></div>`; return; }
-  if (i > l.items.length) { const open = l.items.reduce((a, x) => a + Math.max(0, x.sets - doneSets(l, x.id).length), 0); el.innerHTML = `<div class="sum"><h2 class="h">${open ? 'Fast fertig' : 'Alles drin'}</h2>${G[l.kind].soft || counts(l) ? '' : `<p class="wy">${COUNT}</p>`}${l.items.map((x, k) => `<button class="row" data-a="jump" data-i="${k + 1}"><span class="h ${doneSets(l, x.id).length >= x.sets ? 'o' : 'mut'}" style="font-size:30px;width:48px">${doneSets(l, x.id).length}/${x.sets}</span><b>${EX[x.id].n}</b></button>`).join('')}</div><div class="bd" style="margin:0"><div class="go">${B('finish', 'Training abgeschlossen', Object.values(l.ex).some(a => a.some(Boolean)) ? '' : 'disabled', 'check', open ? '' : 'grn')}</div></div>`; return; }
+  if (i === 0) { el.innerHTML = `<div class="pic"><img src="img/${GYMPIC[g.look]}.webp" alt=""></div><div class="bd"><h2 class="h">Aufwärmen</h2><ul class="tick" style="margin-bottom:18px">${g.warm.map(x => `<li>${ic('check')}${x}</li>`).join('')}</ul><div class="go">${B('nextp', 'Bin warm')}</div><button class="mini finc" data-a="jump" data-i="${l.items.length + 1}">Schon gemacht? Nur ankreuzen</button></div>`; return; }
+  if (i > l.items.length) { const open = l.items.reduce((a, x) => a + Math.max(0, x.sets - doneSets(l, x.id).length), 0); el.innerHTML = `<div class="sum"><h2 class="h">${open ? 'Fast fertig' : 'Alles drin'}</h2>${G[l.kind].soft || counts(l) ? '' : `<p class="wy">${COUNT}</p>`}<p class="mut" style="margin-bottom:6px">Kreuz an, was du gemacht hast.</p>${tickList(l)}</div><div class="bd" style="margin:0"><div class="go">${B('finish', 'Training abgeschlossen', Object.values(l.ex).some(a => a.some(Boolean)) ? '' : 'disabled', 'check', open ? '' : 'grn')}</div></div>`; return; }
   const it = l.items[i - 1], e = EX[it.id], sets = (l.ex[it.id] || []), n = Math.max(top(it), sets.length), c = Array.from({ length: n }, (_, k) => k).find(k => !sets[k]), v = val(it.id, l), old = lastSets(it.id, W.id), time = e.t === 'time';
   const stp = (k, val, lab, st) => `<div class="stp"><div class="v"><input id="${it.id}-${k}" data-k="${k}" data-ex="${it.id}" inputmode="decimal" autocomplete="off" value="${String(val).replace('.', ',')}" aria-label="${lab}"><small>${lab}</small></div><button data-a="step" data-ex="${it.id}" data-k="${k}" data-s="${-st}" aria-label="${lab} weniger">${ic('minus')}</button><button data-a="step" data-ex="${it.id}" data-k="${k}" data-s="${st}" aria-label="${lab} mehr">${ic('plus')}</button></div>`;
   el.innerHTML = `<div class="pic">${pic(it.id)}</div><div class="bd"><h2 class="h">${e.n}</h2><div class="inf"><span class="slab chip">${srg(it)} × ${rng(it)}${time ? ' Sek.' : ''}</span><span class="sm">${e.s || e.m}</span><button class="tq" data-a="tech" data-ex="${it.id}">Technik</button><button class="tq" data-a="adj">Anpassen</button></div>
@@ -937,10 +948,10 @@ mark: e => markSheet(+e.dataset.i), markex: e => { setS('big', e.dataset.i, e.da
   setn: e => { const i = W.idx - 1, L = cur().items.map((x, k) => k === i ? { ...x, max: 0, sets: top(x) > x.sets ? (+e.dataset.s > 0 ? top(x) : x.sets) : Math.max(1, x.sets + +e.dataset.s) } : x); reItems(L, `Jetzt ${L[i].sets} ${L[i].sets === 1 ? 'Satz' : 'Sätze'}.`); },
   swapx: e => { const l = cur(), i = W.idx - 1, it = l.items[i], n = doneSets(l, it.id).length, id = e.dataset.id, a = EX[id].t === 'time', b = EX[it.id].t === 'time', nw = { id, ...(n ? { sets: Math.max(1, top(it) - n) } : { sets: it.sets, max: it.max }), ...(a === b ? { lo: it.lo, hi: it.hi } : a ? { lo: 30, hi: 30 } : { lo: 10, hi: 10 }) }, L = [...l.items]; L.splice(i, 1, ...(n ? [{ ...it, sets: n, max: 0 }, nw] : [nw])); if (n) W.idx++; reItems(L, 'Getauscht: ' + EX[id].n + '.'); },
   hurry: () => { const l = cur(), L = l.items.map(x => { const n = doneSets(l, x.id).length; return { ...x, max: 0, sets: n || 1 }; }); reItems(L, 'Gekürzt.'); }, showFin: e => { close(); showFin(e.dataset.id); }, finx: () => { $('#fin').hidden = true; $('#fin').innerHTML = ''; go(tab); },
-  leave: leaveWo,
+  leave: leaveSheet, lvgo: () => { close(); leaveWo(); }, lvfin: () => { close(); finish(); }, xdone: e => xdone(e.dataset.ex),
   pain: () => sheet(`<h2 class="h">Stopp</h2><p>Bei Gelenkschmerz oder stechendem Schmerz hörst du auf. Bleibt der Schmerz, sag es deinen Eltern oder dem Trainer und lass es anschauen.</p>${W.idx > 0 && W.idx <= cur().items.length ? opt('skipx', 'Übung auslassen', 'Weiter mit der nächsten Übung') : ''}${Object.values(cur().ex).some(a => a.some(Boolean)) ? opt('fin1', 'Workout beenden', 'Deine Sätze bleiben gespeichert') : opt('stop0', 'Workout abbrechen', 'Heute nicht weitermachen')}`),
   skipx: () => { close(); slide(W.idx + 1); }, fin1: () => { close(); finish(); }, stop0: () => { close(); save(W.id, { del: true }); $('#wo').hidden = true; $('#wo').innerHTML = ''; W = null; keep(); go(tab); toast('Abgebrochen. Gute Besserung.'); },
-  nextp: () => slide(W.idx + 1), jump: e => slide(+e.dataset.i), finish,
+  nextp: () => slide(W.idx + 1), jump: e => { if ($('#app').classList.contains('open')) close(); slide(+e.dataset.i); }, finish,
   step: e => bump(e), check: e => { const now = Date.now(); if (now - (act.lc || 0) < 500) return; act.lc = now; audio(); check(e.dataset.ex); },
   undo: e => { const l = { ...cur() }, a = [...l.ex[e.dataset.ex]]; a.splice(+e.dataset.i, 1); l.ex = { ...l.ex, [e.dataset.ex]: a }; save(W.id, l); panel(W.idx); panel(l.items.length + 1); bars(); toast('Satz zurückgenommen.'); },
   hold: e => { audio(); hold(e.dataset.ex); }, hstop: e => { clearInterval(rt); const s = Math.floor((Date.now() - $('#rest').dataset.t0) / 1e3); $('#rest').hidden = true; if (s > 0) check(e.dataset.ex, s); },
