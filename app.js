@@ -881,7 +881,7 @@ const pack = () => 'FLUTLICHT1:' + JSON.stringify({ ...docs, plan: docs.plan || 
 function unpack(txt) {
   const i = txt.indexOf('FLUTLICHT1:'); let d; if (i < 0) return false;
   try { d = JSON.parse(txt.slice(i + 11, txt.lastIndexOf('}') + 1)); } catch (e) { return false; }
-  if (!d.plan || !Array.isArray(d.plan.matches)) return false;
+  if (d.plan ? !Array.isArray(d.plan.matches) : needPlan() || !Object.keys(d).some(k => /^log_/.test(k))) return false; // einzelne Trainings gehen auch ohne Plan
   for (const [k, v] of Object.entries(d)) if (/^(plan|settings|prog_(start|end)|match_[\w-]+|log_[\w-]+)$/.test(k) && v && typeof v === 'object' && (!docs[k] || (v.u || 0) > (docs[k].u || 0))) { docs[k] = v; dirty.add(k); }
   derive(); keep(); flushSoon(); return true;
 }
